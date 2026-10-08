@@ -1,0 +1,42 @@
+# ── Environment & Secrets ──
+.env
+.env.local
+.env.*.local
+
+# ── Python / Backend ──
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+dist/
+build/
+venv/
+.venv/
+*.so
+.pytest_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# ── Node / Frontend ──
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# ── IDE ──
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Docker ──
+*.log

@@ -1,0 +1,476 @@
+"""ASCEND Game Configuration — Single source of truth for all game values.
+
+Every XP rate, attribute weight, level threshold, rank boundary, momentum tier,
+and quest template is defined here. NEVER hardcode game values elsewhere.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+
+# ── Enums ─────────────────────────────────────────────────────────────────────
+
+class Category(StrEnum):
+    STUDY = "STUDY"
+    FITNESS = "FITNESS"
+    HOBBY = "HOBBY"
+
+
+class Difficulty(StrEnum):
+    EASY = "EASY"
+    MEDIUM = "MEDIUM"
+    HARD = "HARD"
+
+
+class Rank(StrEnum):
+    E = "E"
+    D = "D"
+    C = "C"
+    B = "B"
+    A = "A"
+    S = "S"
+    SS = "SS"
+
+
+class Attribute(StrEnum):
+    INT = "INT"
+    STR = "STR"
+    DEX = "DEX"
+    FOCUS = "FOCUS"
+    CREATIVITY = "CREATIVITY"
+    VITALITY = "VITALITY"
+
+
+# ── XP Configuration ─────────────────────────────────────────────────────────
+
+# XP earned per minute of activity, by category
+XP_PER_MINUTE: dict[Category, float] = {
+    Category.STUDY: 1.5,
+    Category.FITNESS: 2.0,
+    Category.HOBBY: 1.2,
+}
+
+# Difficulty multiplier applied to time-based XP
+DIFFICULTY_MULTIPLIER: dict[Difficulty | None, float] = {
+    Difficulty.EASY: 0.8,
+    Difficulty.MEDIUM: 1.0,
+    Difficulty.HARD: 1.5,
+    None: 1.0,
+}
+
+# XP per unit for count-based activities (e.g., per problem solved)
+# Keyed by (category, difficulty)
+COUNT_BASE_XP: dict[tuple[Category, Difficulty | None], int] = {
+    # Study
+    (Category.STUDY, Difficulty.EASY): 20,
+    (Category.STUDY, Difficulty.MEDIUM): 50,
+    (Category.STUDY, Difficulty.HARD): 100,
+    (Category.STUDY, None): 30,
+    # Fitness (per workout/exercise)
+    (Category.FITNESS, Difficulty.EASY): 40,
+    (Category.FITNESS, Difficulty.MEDIUM): 80,
+    (Category.FITNESS, Difficulty.HARD): 120,
+    (Category.FITNESS, None): 60,
+    # Hobby
+    (Category.HOBBY, Difficulty.EASY): 15,
+    (Category.HOBBY, Difficulty.MEDIUM): 35,
+    (Category.HOBBY, Difficulty.HARD): 70,
+    (Category.HOBBY, None): 25,
+}
+
+
+# ── Attribute Weights ────────────────────────────────────────────────────────
+# How XP distributes into attribute gains per category.
+# Values must sum to 1.0 per category.
+
+ATTRIBUTE_WEIGHTS: dict[Category, dict[Attribute, float]] = {
+    Category.STUDY: {
+        Attribute.INT: 0.5,
+        Attribute.STR: 0.0,
+        Attribute.DEX: 0.0,
+        Attribute.FOCUS: 0.4,
+        Attribute.CREATIVITY: 0.1,
+        Attribute.VITALITY: 0.0,
+    },
+    Category.FITNESS: {
+        Attribute.INT: 0.0,
+        Attribute.STR: 0.4,
+        Attribute.DEX: 0.2,
+        Attribute.FOCUS: 0.1,
+        Attribute.CREATIVITY: 0.0,
+        Attribute.VITALITY: 0.3,
+    },
+    Category.HOBBY: {
+        Attribute.INT: 0.1,
+        Attribute.STR: 0.0,
+        Attribute.DEX: 0.1,
+        Attribute.FOCUS: 0.2,
+        Attribute.CREATIVITY: 0.5,
+        Attribute.VITALITY: 0.1,
+    },
+}
+
+
+# ── Level Curve ──────────────────────────────────────────────────────────────
+# XP required to reach level n: LEVEL_CURVE_BASE * n^LEVEL_CURVE_EXPONENT
+
+LEVEL_CURVE_BASE: int = 100
+LEVEL_CURVE_EXPONENT: int = 2  # quadratic: 100 * n²
+
+
+# ── Rank Thresholds ──────────────────────────────────────────────────────────
+# (min_level, max_level) -> Rank
+# Rank can be promoted one tier early if user has enough "strong" attributes.
+
+RANK_THRESHOLDS: list[tuple[int, int, Rank]] = [
+    (1, 10, Rank.E),
+    (11, 20, Rank.D),
+    (21, 30, Rank.C),
+    (31, 40, Rank.B),
+    (41, 50, Rank.A),
+    (51, 70, Rank.S),
+    (71, 999, Rank.SS),
+]
+
+# An attribute is "strong" if its value >= level * this factor
+STRONG_ATTRIBUTE_FACTOR: int = 5
+
+# Number of strong attributes needed for an early rank promotion
+STRONG_ATTRIBUTES_FOR_PROMOTION: int = 4
+
+
+# ── Momentum System ──────────────────────────────────────────────────────────
+# (min_days, multiplier) — sorted ascending. Pick the highest matching tier.
+
+MOMENTUM_TIERS: list[tuple[int, float]] = [
+    (0, 1.0),
+    (3, 1.1),
+    (7, 1.25),
+    (30, 1.5),
+]
+
+# On missed days: momentum_days = max(0, momentum_days - missed_days * DECAY_RATE)
+MOMENTUM_DECAY_RATE: float = 1.0  # lose 1 day of momentum per missed day
+
+
+# ── Achievements (starter set) ───────────────────────────────────────────────
+
+@dataclass
+class AchievementConfig:
+    key: str
+    title: str
+    description: str
+    icon: str
+    xp_reward: int
+    condition: dict
+
+
+STARTER_ACHIEVEMENTS: list[AchievementConfig] = [
+    AchievementConfig(
+        key="first_activity",
+        title="First Step",
+        description="Log your first activity",
+        icon="🚀",
+        xp_reward=50,
+        condition={"type": "activity_count", "threshold": 1},
+    ),
+    AchievementConfig(
+        key="momentum_3",
+        title="Building Momentum",
+        description="Reach a 3-day momentum streak",
+        icon="🔥",
+        xp_reward=100,
+        condition={"type": "momentum_days", "threshold": 3},
+    ),
+    AchievementConfig(
+        key="momentum_7",
+        title="Unstoppable",
+        description="Reach a 7-day momentum streak",
+        icon="⚡",
+        xp_reward=250,
+        condition={"type": "momentum_days", "threshold": 7},
+    ),
+    AchievementConfig(
+        key="momentum_30",
+        title="Iron Will",
+        description="Reach a 30-day momentum streak",
+        icon="💎",
+        xp_reward=1000,
+        condition={"type": "momentum_days", "threshold": 30},
+    ),
+    AchievementConfig(
+        key="level_5",
+        title="Getting Serious",
+        description="Reach Level 5",
+        icon="⭐",
+        xp_reward=200,
+        condition={"type": "level", "threshold": 5},
+    ),
+    AchievementConfig(
+        key="level_10",
+        title="Double Digits",
+        description="Reach Level 10",
+        icon="🌟",
+        xp_reward=500,
+        condition={"type": "level", "threshold": 10},
+    ),
+    AchievementConfig(
+        key="level_25",
+        title="Quarter Century",
+        description="Reach Level 25",
+        icon="👑",
+        xp_reward=1500,
+        condition={"type": "level", "threshold": 25},
+    ),
+    AchievementConfig(
+        key="first_study",
+        title="Scholar's Path",
+        description="Complete your first study session",
+        icon="📚",
+        xp_reward=50,
+        condition={"type": "category_count", "category": "STUDY", "threshold": 1},
+    ),
+    AchievementConfig(
+        key="first_fitness",
+        title="Warrior's Beginning",
+        description="Complete your first workout",
+        icon="💪",
+        xp_reward=50,
+        condition={"type": "category_count", "category": "FITNESS", "threshold": 1},
+    ),
+    AchievementConfig(
+        key="first_hobby",
+        title="Creative Spark",
+        description="Complete your first hobby session",
+        icon="🎨",
+        xp_reward=50,
+        condition={"type": "category_count", "category": "HOBBY", "threshold": 1},
+    ),
+    AchievementConfig(
+        key="dsa_10",
+        title="Algorithm Apprentice",
+        description="Solve 10 DSA problems",
+        icon="🧩",
+        xp_reward=300,
+        condition={"type": "dsa_problems", "threshold": 10},
+    ),
+    AchievementConfig(
+        key="dsa_50",
+        title="Code Warrior",
+        description="Solve 50 DSA problems",
+        icon="⚔️",
+        xp_reward=1000,
+        condition={"type": "dsa_problems", "threshold": 50},
+    ),
+    AchievementConfig(
+        key="rank_d",
+        title="Rank Up: D",
+        description="Achieve D Rank",
+        icon="🔰",
+        xp_reward=200,
+        condition={"type": "rank", "rank": "D"},
+    ),
+    AchievementConfig(
+        key="rank_c",
+        title="Rank Up: C",
+        description="Achieve C Rank",
+        icon="🛡️",
+        xp_reward=500,
+        condition={"type": "rank", "rank": "C"},
+    ),
+    AchievementConfig(
+        key="rank_b",
+        title="Rank Up: B",
+        description="Achieve B Rank",
+        icon="⚜️",
+        xp_reward=1000,
+        condition={"type": "rank", "rank": "B"},
+    ),
+    AchievementConfig(
+        key="rank_a",
+        title="Rank Up: A",
+        description="Achieve A Rank — Elite",
+        icon="🏆",
+        xp_reward=2000,
+        condition={"type": "rank", "rank": "A"},
+    ),
+    AchievementConfig(
+        key="all_categories",
+        title="Renaissance Player",
+        description="Log activities in all 3 categories in one day",
+        icon="🌈",
+        xp_reward=150,
+        condition={"type": "daily_all_categories"},
+    ),
+    AchievementConfig(
+        key="xp_1000_day",
+        title="XP Surge",
+        description="Earn 1,000 XP in a single day",
+        icon="💥",
+        xp_reward=300,
+        condition={"type": "daily_xp", "threshold": 1000},
+    ),
+]
+
+
+# ── Quest Templates (seeded into DB) ─────────────────────────────────────────
+
+@dataclass
+class QuestTemplateConfig:
+    quest_type: str  # DAILY or WEEKLY
+    title: str
+    description: str
+    category: str  # STUDY, FITNESS, HOBBY
+    activity_match: str | None  # e.g., "DSA", None for any
+    target_count: int | None
+    target_minutes: int | None
+    xp_reward: int
+    attribute_reward: dict[str, int] | None = None
+    difficulty_tag: str | None = None
+
+
+QUEST_TEMPLATES: list[QuestTemplateConfig] = [
+    # ── Daily Study Quests ──
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Scholar's Focus",
+        description="Study for 60 minutes",
+        category="STUDY", activity_match=None,
+        target_count=None, target_minutes=60,
+        xp_reward=100, difficulty_tag="MEDIUM",
+    ),
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Problem Solver",
+        description="Solve 2 DSA problems",
+        category="STUDY", activity_match="DSA",
+        target_count=2, target_minutes=None,
+        xp_reward=120, difficulty_tag="MEDIUM",
+    ),
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Deep Dive",
+        description="Study for 90 minutes on Hard difficulty",
+        category="STUDY", activity_match=None,
+        target_count=None, target_minutes=90,
+        xp_reward=180, difficulty_tag="HARD",
+    ),
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Quick Review",
+        description="Study for 30 minutes",
+        category="STUDY", activity_match=None,
+        target_count=None, target_minutes=30,
+        xp_reward=50, difficulty_tag="EASY",
+    ),
+    # ── Daily Fitness Quests ──
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Warrior's Training",
+        description="Complete a gym workout",
+        category="FITNESS", activity_match=None,
+        target_count=1, target_minutes=None,
+        xp_reward=120, difficulty_tag="MEDIUM",
+    ),
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Iron Will",
+        description="Complete a Hard workout session",
+        category="FITNESS", activity_match=None,
+        target_count=1, target_minutes=None,
+        xp_reward=180, difficulty_tag="HARD",
+    ),
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Active Recovery",
+        description="Do a light exercise session (30 min)",
+        category="FITNESS", activity_match=None,
+        target_count=None, target_minutes=30,
+        xp_reward=60, difficulty_tag="EASY",
+    ),
+    # ── Daily Hobby Quests ──
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Creative Flow",
+        description="Practice your hobby for 30 minutes",
+        category="HOBBY", activity_match=None,
+        target_count=None, target_minutes=30,
+        xp_reward=50, difficulty_tag="EASY",
+    ),
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Artisan's Path",
+        description="Practice your hobby for 60 minutes",
+        category="HOBBY", activity_match=None,
+        target_count=None, target_minutes=60,
+        xp_reward=100, difficulty_tag="MEDIUM",
+    ),
+    QuestTemplateConfig(
+        quest_type="DAILY", title="Mastery Session",
+        description="Complete a challenging hobby session (90 min)",
+        category="HOBBY", activity_match=None,
+        target_count=None, target_minutes=90,
+        xp_reward=160, difficulty_tag="HARD",
+    ),
+    # ── Weekly Challenges ──
+    QuestTemplateConfig(
+        quest_type="WEEKLY", title="Knowledge Seeker",
+        description="Complete 5 study sessions this week",
+        category="STUDY", activity_match=None,
+        target_count=5, target_minutes=None,
+        xp_reward=500,
+        attribute_reward={"INT": 5, "FOCUS": 3},
+        difficulty_tag="MEDIUM",
+    ),
+    QuestTemplateConfig(
+        quest_type="WEEKLY", title="Gym Warrior",
+        description="Complete 3 workouts this week",
+        category="FITNESS", activity_match=None,
+        target_count=3, target_minutes=None,
+        xp_reward=400,
+        attribute_reward={"STR": 5, "VITALITY": 3},
+        difficulty_tag="MEDIUM",
+    ),
+    QuestTemplateConfig(
+        quest_type="WEEKLY", title="Creative Explorer",
+        description="Practice hobby 3 times this week",
+        category="HOBBY", activity_match=None,
+        target_count=3, target_minutes=None,
+        xp_reward=350,
+        attribute_reward={"CREATIVITY": 5, "DEX": 2},
+        difficulty_tag="MEDIUM",
+    ),
+    QuestTemplateConfig(
+        quest_type="WEEKLY", title="Renaissance Challenge",
+        description="Log activities in all 3 categories, 3 times each",
+        category="STUDY", activity_match=None,
+        target_count=9, target_minutes=None,
+        xp_reward=800,
+        attribute_reward={"INT": 3, "STR": 3, "CREATIVITY": 3, "FOCUS": 2},
+        difficulty_tag="HARD",
+    ),
+]
+
+
+# ── Daily Completion Bonus ───────────────────────────────────────────────────
+
+DAILY_COMPLETION_BONUS_XP: int = 200
+
+
+# ── Motivational Quotes (anime-inspired) ─────────────────────────────────────
+
+MOTIVATIONAL_QUOTES: list[dict[str, str]] = [
+    {"quote": "I'll surpass my limits. Right here, right now.", "source": "Asta — Black Clover"},
+    {"quote": "If you don't take risks, you can't create a future.", "source": "Luffy — One Piece"},
+    {"quote": "The only one who can beat me is me.", "source": "Aomine — Kuroko no Basket"},
+    {"quote": "A lesson without pain is meaningless.", "source": "Edward Elric — FMA"},
+    {"quote": "I am not gonna run away. I never go back on my word.", "source": "Naruto Uzumaki"},
+    {"quote": "Talent is something you make bloom, instinct is something you polish.", "source": "Oikawa — Haikyuu"},
+    {"quote": "Power comes in response to a need, not a desire.", "source": "Goku — Dragon Ball Z"},
+    {"quote": "The world isn't perfect. But it's there for us, doing the best it can.", "source": "Roy Mustang — FMA"},
+    {"quote": "I don't want to conquer anything. I just think the guy with the most freedom is the Pirate King.", "source": "Luffy — One Piece"},
+    {"quote": "Giving up kills people. When people reject giving up, they finally win.", "source": "Licht — Plunderer"},
+    {"quote": "Even if I die, I can be replaced. But the feelings I carry cannot.", "source": "Lelouch — Code Geass"},
+    {"quote": "If you want to be strong, smile. He who can smile even in hell is the strongest.", "source": "Corazon — One Piece"},
+    {"quote": "People's lives don't end when they die. It ends when they lose faith.", "source": "Itachi — Naruto"},
+    {"quote": "Being weak is nothing to be ashamed of. Staying weak is.", "source": "Fuegoleon — Black Clover"},
+    {"quote": "Small things make perfection, but perfection is no small thing.", "source": "Yami — Black Clover"},
+    {"quote": "I'll keep moving forward until all my enemies are destroyed.", "source": "Eren Yeager — AoT"},
+    {"quote": "Arise.", "source": "Sung Jin-Woo — Solo Leveling"},
+    {"quote": "I alone am the honored one.", "source": "Gojo Satoru — JJK"},
+    {"quote": "The difference between the novice and the master is that the master has failed more times.", "source": "Koro-sensei — Assassination Classroom"},
+    {"quote": "Do you have enough resolve to kill your own laziness?", "source": "Zoro — One Piece"},
+]

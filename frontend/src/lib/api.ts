@@ -9,7 +9,7 @@ import type {
   ProgressSummary,
   XPHistoryPoint,
   CategoryBreakdown,
-  AchievementEarned,
+  UserAchievement,
 } from "./types";
 
 const BASE_URL = "http://localhost:8000/api/v1";
@@ -152,17 +152,19 @@ class ApiClient {
 
   // ─── Quests ─────────────────────────────────────────────
 
-  async getAvailableQuests(): Promise<QuestTemplate[]> {
-    return this.request<QuestTemplate[]>("/quests/available");
+  async getAvailableQuests(questType = "DAILY"): Promise<QuestTemplate[]> {
+    return this.request<QuestTemplate[]>(`/quests/available?quest_type=${questType}`);
   }
 
-  async getActiveQuests(): Promise<UserQuest[]> {
-    return this.request<UserQuest[]>("/quests/active");
+  async getActiveQuests(questType?: string): Promise<UserQuest[]> {
+    const params = questType ? `?quest_type=${questType}` : "";
+    return this.request<UserQuest[]>(`/quests/active${params}`);
   }
 
-  async acceptQuest(questId: string): Promise<UserQuest> {
-    return this.request<UserQuest>(`/quests/${questId}/accept`, {
+  async acceptQuest(templateId: string): Promise<UserQuest> {
+    return this.request<UserQuest>("/quests/accept", {
       method: "POST",
+      body: JSON.stringify({ template_id: templateId }),
     });
   }
 
@@ -182,8 +184,8 @@ class ApiClient {
 
   // ─── Achievements ───────────────────────────────────────
 
-  async getAchievements(): Promise<AchievementEarned[]> {
-    return this.request<AchievementEarned[]>("/achievements/");
+  async getAchievements(): Promise<UserAchievement[]> {
+    return this.request<UserAchievement[]>("/player/achievements");
   }
 }
 

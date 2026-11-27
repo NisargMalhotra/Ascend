@@ -126,3 +126,18 @@ export interface CategoryBreakdown {
 export type Category = "STUDY" | "FITNESS" | "HOBBY";
 export type Difficulty = "EASY" | "MEDIUM" | "HARD";
 export type Rank = "E" | "D" | "C" | "B" | "A" | "S" | "SS";
+
+export interface AchievementDef {
+  id: string;
+  key: string;
+  title: string;
+  description: string;
+  icon: string;
+  xp_reward: number;
+}
+
+export interface UserAchievement {
+  id: string;
+  earned_at: string;
+  achievement_def: AchievementDef;
+}

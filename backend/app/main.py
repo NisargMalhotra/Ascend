@@ -1,7 +1,10 @@
+"""ASCEND — FastAPI application entry point."""
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.routers import auth, activities, quests, progress, profile
 
 app = FastAPI(
     title="ASCEND",
@@ -16,6 +19,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Register routers under /api/v1 ──
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(activities.router, prefix="/api/v1")
+app.include_router(quests.router, prefix="/api/v1")
+app.include_router(progress.router, prefix="/api/v1")
+app.include_router(profile.router, prefix="/api/v1")
 
 
 @app.get("/health")

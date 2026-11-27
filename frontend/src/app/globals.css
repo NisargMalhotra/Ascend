@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: var(--color-gray-950);
+    color: var(--color-gray-100);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* ── Component utility classes ── */
+
+@utility card {
+  background-color: color-mix(in srgb, var(--color-gray-900) 80%, transparent);
+  border: 1px solid var(--color-gray-800);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  backdrop-filter: blur(4px);
+}
+
+@utility card-glow {
+  background-color: color-mix(in srgb, var(--color-gray-900) 80%, transparent);
+  border: 1px solid var(--color-gray-700);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--color-blue-900) 20%, transparent);
+}
+
+@utility btn-primary {
+  background-color: var(--color-blue-600);
+  color: white;
+  font-weight: 700;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.5rem;
+  transition: all 0.2s;
+  &:hover {
+    background-color: var(--color-blue-500);
+    box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--color-blue-600) 25%, transparent);
+  }
+}
+
+@utility btn-secondary {
+  background-color: var(--color-gray-800);
+  color: var(--color-gray-200);
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-gray-700);
+  transition: all 0.2s;
+  &:hover {
+    background-color: var(--color-gray-700);
+  }
+}
+
+@utility input-field {
+  background-color: var(--color-gray-800);
+  border: 1px solid var(--color-gray-700);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  color: white;
+  transition: all 0.2s;
+  &::placeholder {
+    color: var(--color-gray-500);
+  }
+  &:focus {
+    outline: none;
+    border-color: var(--color-blue-500);
+    box-shadow: 0 0 0 1px var(--color-blue-500);
+  }
+}
+
+@utility xp-bar {
+  height: 0.75rem;
+  background-color: var(--color-gray-800);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+@utility xp-fill {
+  height: 100%;
+  background: linear-gradient(to right, var(--color-blue-600), var(--color-cyan-400));
+  border-radius: 9999px;
+  transition: all 0.7s ease-out;
+}

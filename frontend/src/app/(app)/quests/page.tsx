@@ -236,6 +236,7 @@ function QuestsContent() {
       const res = await api.completeQuest(questId, payload);
       setPopup(res);
       await loadAll();
+      return res;
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to save workout progress."
@@ -397,7 +398,7 @@ function QuestsContent() {
             </div>
           ))}
         </div>
-      ) : tab === "GYM" ? (
+      ) : error && !today ? null : tab === "GYM" ? (
         sectionQuest("GYM") ? (
           <GymQuestCard
             key={sectionQuest("GYM")!.id}

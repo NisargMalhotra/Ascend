@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import PreferencesEditor from "@/components/preferences-editor";
 import type { OnboardingCatalog, UserPreferences } from "@/lib/types";
 
-export default function OnboardingPage() {
+function OnboardingContent() {
   const { user, isLoading, refreshUser } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isEditMode = searchParams.get("edit") === "1";
+
   const [catalog, setCatalog] = useState<OnboardingCatalog | null>(null);
   const [prefs, setPrefs] = useState<UserPreferences | null>(null);
   const [error, setError] = useState("");
@@ -22,27 +25,34 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     if (!user) return;
-    const load = async () => {
+    let active = true;
+    (async () => {
       try {
         const [cat, existing] = await Promise.all([
           api.getOnboardingCatalog(),
           api.getPreferences(),
         ]);
+        if (!active) return;
         setCatalog(cat);
         setPrefs(existing);
       } catch (err) {
+        if (!active) return;
         setError(
-          err instanceof Error ? err.message : "Failed to load onboarding options."
+          err instanceof Error
+            ? err.message
+            : "Failed to load onboarding options."
         );
       }
+    })();
+    return () => {
+      active = false;
     };
-    load();
   }, [user]);
 
   const handleSave = async (updated: UserPreferences) => {
     await api.updatePreferences(updated);
     await refreshUser();
-    router.push("/");
+    router.push(isEditMode ? "/profile" : "/");
   };
 
   if (isLoading || !user || (!catalog && !error)) {
@@ -62,7 +72,9 @@ export default function OnboardingPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-950 px-4">
         <div className="card max-w-md text-center space-y-3">
-          <p className="text-red-300 text-sm">{error || "Unable to load setup."}</p>
+          <p className="text-red-300 text-sm">
+            {error || "Unable to load setup."}
+          </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
@@ -80,9 +92,23 @@ export default function OnboardingPage() {
       <PreferencesEditor
         catalog={catalog}
         initialPreferences={prefs}
-        isEditing={Boolean(prefs.onboarding_completed)}
+        isEditing={isEditMode || Boolean(prefs.onboarding_completed)}
         onSave={handleSave}
       />
     </div>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-gray-950 text-gray-500 text-sm">
+          Loading setup...
+        </div>
+      }
+    >
+      <OnboardingContent />
+    </Suspense>
   );
 }

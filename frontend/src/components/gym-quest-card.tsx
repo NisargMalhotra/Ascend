@@ -6,6 +6,7 @@ import type {
   ExerciseLogInput,
   ExerciseSetInput,
   GymExercisePayload,
+  QuestCompleteResponse,
   UserQuest,
 } from "@/lib/types";
 
@@ -16,7 +17,7 @@ interface Props {
     completed_exercises: string[];
     completion_ratio?: number;
     sets_data?: ExerciseLogInput[];
-  }) => Promise<void>;
+  }) => Promise<QuestCompleteResponse>;
 }
 
 interface DraftSet {
@@ -93,8 +94,12 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
     );
   }
 
+  const savedExercises = quest.completed_exercises || [];
+  const savedSet = new Set(savedExercises);
+
   const toggleExercise = (key: string) => {
-    if (quest.completed) return;
+    // Already-saved exercises are locked so UI always matches saved XP on server.
+    if (quest.completed || savedSet.has(key)) return;
     setChecked((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
     );
@@ -180,15 +185,17 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
 
   const submitPartial = async () => {
     setFormError("");
-    if (checked.length === 0) {
+    const merged = Array.from(new Set([...savedExercises, ...checked]));
+    if (merged.length === 0) {
       setFormError("Tick at least one exercise to save partial progress.");
       return;
     }
     try {
-      await onSaveProgress({
-        completed_exercises: checked,
+      const res = await onSaveProgress({
+        completed_exercises: merged,
         sets_data: collectSetsData(),
       });
+      setChecked(res.quest.completed_exercises || merged);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Failed to save progress.");
     }
@@ -197,13 +204,13 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
   const submitFull = async () => {
     setFormError("");
     const allKeys = exercises.map((e) => e.key);
-    setChecked(allKeys);
     try {
-      await onSaveProgress({
+      const res = await onSaveProgress({
         completed_exercises: allKeys,
         completion_ratio: 1.0,
         sets_data: collectSetsData(),
       });
+      setChecked(res.quest.completed_exercises || allKeys);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Failed to complete workout.");
     }
@@ -316,7 +323,8 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
         {/* Exercises List */}
         <div className="space-y-3">
           {exercises.map((ex, idx) => {
-            const isChecked = checked.includes(ex.key);
+            const isSaved = savedSet.has(ex.key);
+            const isChecked = isSaved || checked.includes(ex.key);
             const isOpen = Boolean(expandedLogs[ex.key]);
             const sets = draftSets[ex.key] || [];
             return (
@@ -333,18 +341,24 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
                     type="checkbox"
                     id={`ex-${quest.id}-${ex.key}`}
                     checked={isChecked}
-                    disabled={quest.completed || submitting}
+                    disabled={quest.completed || isSaved || submitting}
                     onChange={() => toggleExercise(ex.key)}
-                    className="mt-1 h-5 w-5 rounded border-gray-600 accent-emerald-500 cursor-pointer flex-shrink-0"
+                    title={isSaved ? "Already saved for XP" : undefined}
+                    className="mt-1 h-5 w-5 rounded border-gray-600 accent-emerald-500 cursor-pointer disabled:cursor-not-allowed flex-shrink-0"
                   />
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <label
                         htmlFor={`ex-${quest.id}-${ex.key}`}
-                        className="font-bold text-sm sm:text-base text-white cursor-pointer"
+                        className={`font-bold text-sm sm:text-base text-white ${isSaved || quest.completed ? "cursor-default" : "cursor-pointer"}`}
                       >
                         {idx + 1}. {ex.name}
                       </label>
+                      {isSaved && !quest.completed && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold border bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
+                          Saved
+                        </span>
+                      )}
                       <span
                         className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
                           ex.is_main_lift

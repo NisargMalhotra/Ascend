@@ -355,3 +355,59 @@ async def test_today_xp_single_definition_timezone_and_xp_breakdown() -> None:
     finally:
         await db.close()
         await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_gym_tick_untick_tick_never_double_awards_and_preserves_saved_exercises() -> None:
+    db, engine = await _make_session()
+    try:
+        user, profile = await _seed_user(
+            db,
+            "ticks@test.dev",
+            hobbies=[{"key": "drawing", "label": "Drawing", "is_custom": False, "current_level": "beginner", "goal": ""}],
+            subjects=[{"key": "dsa", "label": "DSA", "is_custom": False, "current_level": "intermediate", "goal": ""}],
+        )
+        wed = date(2026, 12, 23)
+        quests, _ = await quest_service.ensure_today_quests(db, user, profile, wed)
+        gym_q = next(q for q in quests if q.section == "GYM")
+        ex_keys = [e["key"] for e in gym_q.payload["exercises"]]
+        assert len(ex_keys) >= 3
+
+        # Tick first 2 -> save
+        first = await quest_service.complete_quest_progress(
+            db, user, profile, gym_q.id, completed_exercises=ex_keys[:2],
+        )
+        xp_after_first = user.total_xp
+        assert not first.already_completed
+        assert first.quest.completed_exercises == ex_keys[:2]
+
+        # Attempt to untick #2 (send only [ex_keys[0]]) -> 0 XP, saved list keeps both
+        untick = await quest_service.complete_quest_progress(
+            db, user, profile, gym_q.id, completed_exercises=ex_keys[:1],
+        )
+        assert untick.already_completed is True
+        assert untick.xp_delta == 0
+        assert user.total_xp == xp_after_first
+        assert untick.quest.completed_exercises == ex_keys[:2]
+
+        # Re-tick #2 (send [ex_keys[0], ex_keys[1]]) -> still 0 XP
+        retick = await quest_service.complete_quest_progress(
+            db, user, profile, gym_q.id, completed_exercises=ex_keys[:2],
+        )
+        assert retick.already_completed is True
+        assert retick.xp_delta == 0
+        assert user.total_xp == xp_after_first
+
+        # Tick #3 -> pays strictly delta for going from 2 -> 3
+        third = await quest_service.complete_quest_progress(
+            db, user, profile, gym_q.id, completed_exercises=ex_keys[:3],
+        )
+        assert not third.already_completed
+        assert third.xp_delta > 0
+        assert third.quest.completed_exercises == ex_keys[:3]
+
+        ledger_sum = sum(r.xp_amount for r in (await db.execute(select(XPLedger))).scalars().all())
+        assert ledger_sum == user.total_xp
+    finally:
+        await db.close()
+        await engine.dispose()

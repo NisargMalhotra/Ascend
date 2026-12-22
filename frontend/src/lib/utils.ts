@@ -50,6 +50,32 @@ export function getCategoryIcon(cat: string): string {
   return icons[cat] ?? "⭐";
 }
 
+/** Returns a topic-specific emoji icon for a Frontier quest. */
+export function getFrontierIcon(
+  topicTag?: string | null,
+  category?: string | null
+): string {
+  const clean = (topicTag ?? "")
+    .replace(/^frontier:/i, "")
+    .trim()
+    .toLowerCase();
+  const icons: Record<string, string> = {
+    rust: "🦀",
+    open_source: "🌐",
+    ui_design: "🎨",
+    public_speaking: "🎤",
+    writing: "✍️",
+    running_5k: "🏃",
+    chess: "♟️",
+    photography: "📷",
+    cooking: "🍳",
+    calisthenics: "🤸",
+    music_theory: "🎼",
+    speed_reading: "🗂️",
+  };
+  return icons[clean] ?? getCategoryIcon(category ?? "STUDY");
+}
+
 /** Returns Tailwind color prefix for a difficulty. */
 export function getDifficultyColor(diff: string): string {
   const colors: Record<string, string> = {

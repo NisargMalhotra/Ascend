@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatNumber, getAttributeIcon, getCategoryIcon } from "@/lib/utils";
+import { formatNumber, getAttributeIcon, getFrontierIcon } from "@/lib/utils";
 import type { FrontierOverviewResponse, UserQuest } from "@/lib/types";
 
 interface Props {
@@ -65,7 +65,7 @@ export default function FrontierTab({
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-lg">
-                          {getCategoryIcon(p.category || "STUDY")}
+                          {getFrontierIcon(p.topic_tag ?? q.topic_tag, p.category)}
                         </span>
                         <h3 className="text-lg font-black text-white">
                           {p.title || q.topic_tag}
@@ -224,7 +224,7 @@ export default function FrontierTab({
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-2 min-w-0">
                         <span className="text-lg">
-                          {getCategoryIcon(fq.category)}
+                          {getFrontierIcon(fq.topic_tag, fq.category)}
                         </span>
                         <div className="min-w-0">
                           <h3 className="font-bold text-white text-sm sm:text-base">

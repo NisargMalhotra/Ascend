@@ -158,15 +158,12 @@ export default function PreferencesEditor({
   );
 
   const toggleStringItem = (
-    list: string[],
-    setter: (next: string[]) => void,
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
     item: string
   ) => {
-    if (list.includes(item)) {
-      setter(list.filter((x) => x !== item));
-    } else {
-      setter([...list, item]);
-    }
+    setter((prev) =>
+      prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
+    );
   };
 
   const toggleCatalogSubject = (key: string, label: string) => {
@@ -503,7 +500,7 @@ export default function PreferencesEditor({
                     <button
                       key={g.key}
                       type="button"
-                      onClick={() => toggleStringItem(goals, setGoals, g.key)}
+                      onClick={() => toggleStringItem(setGoals, g.key)}
                       className={`px-3 py-2 rounded-lg text-sm border transition-all cursor-pointer ${
                         selected
                           ? "bg-blue-600/20 border-blue-500 text-blue-200"
@@ -835,7 +832,7 @@ export default function PreferencesEditor({
                       key={eq.key}
                       type="button"
                       onClick={() =>
-                        toggleStringItem(equipment, setEquipment, eq.key)
+                        toggleStringItem(setEquipment, eq.key)
                       }
                       className={`px-3 py-2 rounded-lg text-sm border transition-all cursor-pointer ${
                         selected
@@ -862,7 +859,7 @@ export default function PreferencesEditor({
                       key={inj.key}
                       type="button"
                       onClick={() =>
-                        toggleStringItem(injuries, setInjuries, inj.key)
+                        toggleStringItem(setInjuries, inj.key)
                       }
                       className={`px-3 py-2 rounded-lg text-sm border transition-all cursor-pointer ${
                         selected
@@ -1092,7 +1089,7 @@ export default function PreferencesEditor({
                         if (!selected && dislikes.includes(opt.key)) {
                           setDislikes(dislikes.filter((d) => d !== opt.key));
                         }
-                        toggleStringItem(curiosities, setCuriosities, opt.key);
+                        toggleStringItem(setCuriosities, opt.key);
                       }}
                       className={`px-3 py-1.5 rounded-lg text-sm border transition-all cursor-pointer ${
                         selected
@@ -1147,7 +1144,7 @@ export default function PreferencesEditor({
                           return;
                         }
                         setError("");
-                        toggleStringItem(dislikes, setDislikes, opt.key);
+                        toggleStringItem(setDislikes, opt.key);
                       }}
                       className={`px-3 py-1.5 rounded-lg text-sm border transition-all cursor-pointer ${
                         selected

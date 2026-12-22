@@ -1,26 +1,28 @@
-"""Activities router — log activities, preview XP, list history."""
+"""Activities router — log activities (with dedupe/ambiguity guard), preview XP, list history."""
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, desc
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models.user import User
 from app.models.activity import Activity
+from app.models.user import User
 from app.schemas.activity import (
+    AchievementEarned,
     ActivityCreate,
     ActivityLogResult,
     ActivityPreview,
     ActivityPreviewResponse,
     ActivityResponse,
-    AchievementEarned,
 )
 from app.services import activity_service
+from app.services.activity_service import QuestMatchAmbiguousError
 
 router = APIRouter(prefix="/activities", tags=["activities"])
 
@@ -30,18 +32,43 @@ async def log_activity(
     body: ActivityCreate,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> ActivityLogResult:
-    """Log a new activity and get full progression update."""
-    result = await activity_service.log_activity(
-        db=db,
-        user=user,
-        category=body.category,
-        activity_name=body.activity_name,
-        count=body.count,
-        duration_minutes=body.duration_minutes,
-        difficulty=body.difficulty,
-        activity_date=body.activity_date,
+):
+    """Log a new activity and get full progression update.
+
+    If the activity ambiguously matches an open daily quest and neither
+    link_quest_id nor create_separate is specified, returns 409 with
+    code='QUEST_MATCH_AMBIGUOUS' and candidate quests for user confirmation.
+    """
+    exercise_logs = (
+        [el.model_dump() for el in body.exercise_logs]
+        if body.exercise_logs
+        else None
     )
+    try:
+        result = await activity_service.log_activity(
+            db=db,
+            user=user,
+            category=body.category,
+            activity_name=body.activity_name,
+            count=body.count,
+            duration_minutes=body.duration_minutes,
+            difficulty=body.difficulty,
+            activity_date=body.activity_date,
+            link_quest_id=body.link_quest_id,
+            create_separate=body.create_separate,
+            exercise_logs=exercise_logs,
+        )
+    except QuestMatchAmbiguousError as exc:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": exc.message,
+                "code": "QUEST_MATCH_AMBIGUOUS",
+                "candidates": exc.candidates,
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
     return ActivityLogResult(
         activity=ActivityResponse.model_validate(result.activity),
@@ -60,6 +87,8 @@ async def log_activity(
             for a in result.achievements_earned
         ],
         quests_completed=result.quests_completed,
+        daily_bonus_xp=result.daily_bonus_xp,
+        linked_quest_id=result.linked_quest_id,
     )
 
 

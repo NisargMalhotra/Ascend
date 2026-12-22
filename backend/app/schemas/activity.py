@@ -1,8 +1,21 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class ExerciseSetInput(BaseModel):
+    reps: int = Field(..., ge=1)
+    weight_kg: float | None = Field(None, ge=0)
+    rir: float | None = Field(None, ge=0, le=10)
+
+
+class ExerciseLogInput(BaseModel):
+    exercise_key: str = Field(..., min_length=1, max_length=100)
+    exercise_name: str = Field(..., min_length=1, max_length=150)
+    sets_data: list[ExerciseSetInput] = Field(default_factory=list)
 
 
 class ActivityCreate(BaseModel):
@@ -13,7 +26,10 @@ class ActivityCreate(BaseModel):
     count: int = Field(..., ge=1, description="Number of items completed (problems, sessions, etc.)")
     duration_minutes: int | None = Field(None, ge=1, description="Optional duration in minutes")
     difficulty: str | None = Field(None, pattern="^(EASY|MEDIUM|HARD)$")
-    activity_date: date | None = Field(None, description="Defaults to today if not provided")
+    activity_date: date | None = Field(None, description="Defaults to user's local today")
+    link_quest_id: str | None = Field(None, description="Explicitly link this activity to an open quest")
+    create_separate: bool = Field(False, description="Force logging separately from any open quest")
+    exercise_logs: list[ExerciseLogInput] | None = None
 
 
 class ActivityPreview(BaseModel):
@@ -69,3 +85,5 @@ class ActivityLogResult(BaseModel):
     new_attributes: dict[str, int]
     achievements_earned: list[AchievementEarned] = []
     quests_completed: list[str] = []
+    daily_bonus_xp: int = 0
+    linked_quest_id: str | None = None

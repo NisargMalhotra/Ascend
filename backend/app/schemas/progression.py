@@ -61,3 +61,14 @@ class ProgressSummary(BaseModel):
     level: int
     rank: str
     days_active: int
+
+
+class SectionProgressResponse(BaseModel):
+    section: str
+    total_sessions: int
+    total_minutes: int
+    total_xp: int
+    completed_quests: int
+    recent_topics: list[str] = []
+    exercise_prs: list[dict] = []
+    breakdown: list[dict] = []

@@ -40,9 +40,10 @@ from app.schemas.profile import (
     UserPreferencesUpdate,
 )
 from app.schemas.progression import PlayerStatsResponse
-from app.services import achievement_service
+from app.services import achievement_service, quest_service
 from app.services.level_system import determine_rank, get_level_info
 from app.services.momentum import get_current_state
+from app.services.timezone_utils import user_local_today
 
 router = APIRouter(prefix="/player", tags=["player"])
 preferences_router = APIRouter(prefix="/profile", tags=["profile"])
@@ -213,4 +214,7 @@ async def update_preferences(
     profile.daily_time_minutes = body.daily_time_minutes
 
     await db.flush()
+    # Refresh unstarted daily quests for today so new preferences take effect right away
+    local_today = user_local_today(profile.timezone)
+    await quest_service.invalidate_unstarted_today_quests(db, user.id, local_today)
     return _profile_to_response(profile)

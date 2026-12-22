@@ -150,15 +150,25 @@ async def _evaluate_condition(
         return distinct_categories >= 3
 
     elif ctype == "daily_xp":
-        result = await db.execute(
-            select(func.sum(Activity.total_xp_earned)).where(
+        from app.models.quest import UserQuest
+        act_result = await db.execute(
+            select(func.coalesce(func.sum(Activity.total_xp_earned), 0)).where(
                 and_(
                     Activity.user_id == user.id,
                     Activity.activity_date == today,
                 )
             )
         )
-        daily_xp = result.scalar() or 0
+        quest_result = await db.execute(
+            select(func.coalesce(func.sum(UserQuest.xp_earned), 0)).where(
+                and_(
+                    UserQuest.user_id == user.id,
+                    UserQuest.assigned_date == today,
+                    UserQuest.status != "EXPIRED",
+                )
+            )
+        )
+        daily_xp = (act_result.scalar() or 0) + (quest_result.scalar() or 0)
         return daily_xp >= threshold
 
     return False

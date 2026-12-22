@@ -624,6 +624,72 @@ GYM_INJURY_SAFETY_NOTE: str = (
 FRONTIER_MAX_ACTIVE: int = 2
 TOPIC_NO_REPEAT_DAYS: int = 7
 
+# Time-budget & rest-day momentum tuning
+MIN_SECTION_MINUTES: int = 15
+MIN_GYM_MINUTES_WHEN_SQUEEZED: int = 20
+TIME_SPLIT_WEIGHTS: dict[str, float] = {
+    "ACADEMICS": 0.65,
+    "HOBBIES": 0.35,
+}
+MAX_CONSECUTIVE_REST_DAYS_PROTECTED: int = 3
+
+# Gym programming rules (beginners always conservative, never max-effort)
+GYM_VOLUME_RULES: dict[str, dict[str, float | int]] = {
+    "beginner": {
+        "max_main_lifts": 1,
+        "max_accessories": 3,
+        "sets_delta": -1,
+        "min_sets": 2,
+        "max_sets": 3,
+        "min_rir": 2.0,
+        "warmup_minutes": 5,
+        "cooldown_minutes": 4,
+    },
+    "intermediate": {
+        "max_main_lifts": 2,
+        "max_accessories": 3,
+        "sets_delta": 0,
+        "min_sets": 2,
+        "max_sets": 4,
+        "min_rir": 1.0,
+        "warmup_minutes": 6,
+        "cooldown_minutes": 5,
+    },
+    "advanced": {
+        "max_main_lifts": 2,
+        "max_accessories": 4,
+        "sets_delta": 1,
+        "min_sets": 3,
+        "max_sets": 4,
+        "min_rir": 1.0,
+        "warmup_minutes": 7,
+        "cooldown_minutes": 5,
+    },
+}
+
+GYM_QUEST_BONUS_XP: dict[str, int] = {
+    "beginner": 90,
+    "intermediate": 120,
+    "advanced": 150,
+}
+
+# Re-export tagged libraries so game_config remains the single import point
+from app.game_data import (  # noqa: E402, F401
+    ACADEMIC_TOPIC_LIBRARY,
+    COOLDOWN_PRESETS,
+    CUSTOM_HOBBY_ANGLES,
+    CUSTOM_SUBJECT_ANGLES,
+    EXERCISE_LIBRARY,
+    FRONTIER_QUEST_LIBRARY,
+    HOBBY_TOPIC_LIBRARY,
+    SPLIT_MUSCLE_GROUPS,
+    WARMUP_PRESETS,
+    ExerciseConfig,
+    FrontierMilestoneConfig,
+    FrontierQuestConfig,
+    TopicQuestConfig,
+)
+
 # Backfill profile for the seeded demo account (nisarg@ascend.dev)
 DEFAULT_DEMO_PROFILE: dict = {
     "email": "nisarg@ascend.dev",

@@ -37,7 +37,7 @@ class UserQuestResponse(BaseModel):
     assigned_date: date
     due_date: date
     completed_at: datetime | None
-    template: QuestTemplateResponse
+    template: QuestTemplateResponse | None = None
 
 
 class AcceptQuestRequest(BaseModel):

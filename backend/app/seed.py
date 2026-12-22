@@ -21,10 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import async_session, engine, Base
 from app.models import *  # noqa: F401, F403
 from app.models.user import User, UserStats
+from app.models.profile import UserProfile
 from app.models.activity import Activity, XPLedger
 from app.models.quest import QuestTemplate
 from app.models.achievement import AchievementDef, UserAchievement
 from app.game_config import (
+    DEFAULT_DEMO_PROFILE,
     QUEST_TEMPLATES,
     STARTER_ACHIEVEMENTS,
     Category,
@@ -75,7 +77,7 @@ async def seed_quest_templates(db: AsyncSession) -> list[QuestTemplate]:
             xp_reward=qt.xp_reward,
             attribute_reward=qt.attribute_reward,
             difficulty_tag=qt.difficulty_tag,
-            is_active=True,
+            is_active=False,  # Legacy untagged templates are retired
         )
         db.add(template)
         templates.append(template)
@@ -128,6 +130,26 @@ async def seed_demo_user(
 
     stats = UserStats(user_id=user.id)
     db.add(stats)
+    profile = UserProfile(
+        user_id=user.id,
+        onboarding_completed=DEFAULT_DEMO_PROFILE["onboarding_completed"],
+        timezone=DEFAULT_DEMO_PROFILE["timezone"],
+        goals=DEFAULT_DEMO_PROFILE["goals"],
+        identity_target=DEFAULT_DEMO_PROFILE["identity_target"],
+        academic_subjects=DEFAULT_DEMO_PROFILE["academic_subjects"],
+        gym_experience=DEFAULT_DEMO_PROFILE["gym_experience"],
+        gym_goal=DEFAULT_DEMO_PROFILE["gym_goal"],
+        equipment=DEFAULT_DEMO_PROFILE["equipment"],
+        gym_days_per_week=DEFAULT_DEMO_PROFILE["gym_days_per_week"],
+        gym_session_minutes=DEFAULT_DEMO_PROFILE["gym_session_minutes"],
+        injuries=DEFAULT_DEMO_PROFILE["injuries"],
+        weekly_split=dict(DEFAULT_DEMO_PROFILE["weekly_split"]),
+        hobbies=DEFAULT_DEMO_PROFILE["hobbies"],
+        curiosities=DEFAULT_DEMO_PROFILE["curiosities"],
+        dislikes=DEFAULT_DEMO_PROFILE["dislikes"],
+        daily_time_minutes=DEFAULT_DEMO_PROFILE["daily_time_minutes"],
+    )
+    db.add(profile)
     await db.flush()
 
     print(f"  ✓ Created demo user: {user.username} ({user.email})")

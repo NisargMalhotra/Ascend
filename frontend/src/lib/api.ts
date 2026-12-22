@@ -1,4 +1,5 @@
 import type {
+  AuthUser,
   PlayerStats,
   ActivityCreate,
   ActivityPreviewResponse,
@@ -10,9 +11,25 @@ import type {
   XPHistoryPoint,
   CategoryBreakdown,
   UserAchievement,
+  OnboardingCatalog,
+  UserPreferences,
 } from "./types";
 
 const BASE_URL = "http://localhost:8000/api/v1";
+const AUTH_PATHS = new Set(["/login", "/login/register", "/register"]);
+
+function extractErrorMessage(errorBody: unknown, fallback: string): string {
+  if (!errorBody || typeof errorBody !== "object") return fallback;
+  const detail = (errorBody as { detail?: unknown }).detail;
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0] as { msg?: string; loc?: unknown[] };
+    if (typeof first?.msg === "string") {
+      return first.msg.replace(/^Value error,\s*/i, "");
+    }
+  }
+  return fallback;
+}
 
 class ApiClient {
   private getToken(): string | null {
@@ -53,7 +70,10 @@ class ApiClient {
 
     if (response.status === 401) {
       this.clearToken();
-      if (typeof window !== "undefined") {
+      if (
+        typeof window !== "undefined" &&
+        !AUTH_PATHS.has(window.location.pathname)
+      ) {
         window.location.href = "/login";
       }
       throw new Error("Unauthorized");
@@ -62,7 +82,10 @@ class ApiClient {
     if (!response.ok) {
       const errorBody = await response.json().catch(() => ({}));
       throw new Error(
-        errorBody.detail || `Request failed with status ${response.status}`
+        extractErrorMessage(
+          errorBody,
+          `Request failed with status ${response.status}`
+        )
       );
     }
 
@@ -71,9 +94,12 @@ class ApiClient {
 
   // ─── Auth ───────────────────────────────────────────────
 
-  async login(email: string, password: string): Promise<{ access_token: string; token_type: string }> {
+  async login(
+    email: string,
+    password: string
+  ): Promise<{ access_token: string; token_type: string }> {
     const body = new URLSearchParams();
-    body.append("username", email);
+    body.append("username", email.trim().toLowerCase());
     body.append("password", password);
 
     const response = await fetch(`${BASE_URL}/auth/login`, {
@@ -84,7 +110,7 @@ class ApiClient {
 
     if (!response.ok) {
       const errorBody = await response.json().catch(() => ({}));
-      throw new Error(errorBody.detail || "Login failed");
+      throw new Error(extractErrorMessage(errorBody, "Login failed"));
     }
 
     const data = await response.json();
@@ -95,17 +121,23 @@ class ApiClient {
   async register(
     username: string,
     email: string,
-    password: string
+    password: string,
+    timezone?: string
   ): Promise<{ access_token: string; token_type: string }> {
     const response = await fetch(`${BASE_URL}/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, email, password }),
+      body: JSON.stringify({
+        username: username.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        timezone,
+      }),
     });
 
     if (!response.ok) {
       const errorBody = await response.json().catch(() => ({}));
-      throw new Error(errorBody.detail || "Registration failed");
+      throw new Error(extractErrorMessage(errorBody, "Registration failed"));
     }
 
     const data = await response.json();
@@ -113,24 +145,41 @@ class ApiClient {
     return data;
   }
 
-  async getMe(): Promise<PlayerStats> {
-    return this.request<PlayerStats>("/auth/me");
+  async getMe(): Promise<AuthUser> {
+    return this.request<AuthUser>("/auth/me");
   }
 
-  // ─── Player ─────────────────────────────────────────────
+  // ─── Player & Profile Preferences ──────────────────────
 
   async getPlayerStats(): Promise<PlayerStats> {
     return this.request<PlayerStats>("/player/stats");
   }
 
+  async getOnboardingCatalog(): Promise<OnboardingCatalog> {
+    return this.request<OnboardingCatalog>("/profile/catalog");
+  }
+
+  async getPreferences(): Promise<UserPreferences> {
+    return this.request<UserPreferences>("/profile/preferences");
+  }
+
+  async updatePreferences(
+    preferences: UserPreferences
+  ): Promise<UserPreferences> {
+    return this.request<UserPreferences>("/profile/preferences", {
+      method: "PUT",
+      body: JSON.stringify(preferences),
+    });
+  }
+
   // ─── Activities ─────────────────────────────────────────
 
   async getActivities(
-    skip = 0,
+    offset = 0,
     limit = 50
   ): Promise<ActivityResponse[]> {
     return this.request<ActivityResponse[]>(
-      `/activities/?skip=${skip}&limit=${limit}`
+      `/activities?offset=${offset}&limit=${limit}`
     );
   }
 
@@ -144,7 +193,7 @@ class ApiClient {
   }
 
   async logActivity(activity: ActivityCreate): Promise<ActivityLogResult> {
-    return this.request<ActivityLogResult>("/activities/", {
+    return this.request<ActivityLogResult>("/activities", {
       method: "POST",
       body: JSON.stringify(activity),
     });
@@ -153,7 +202,9 @@ class ApiClient {
   // ─── Quests ─────────────────────────────────────────────
 
   async getAvailableQuests(questType = "DAILY"): Promise<QuestTemplate[]> {
-    return this.request<QuestTemplate[]>(`/quests/available?quest_type=${questType}`);
+    return this.request<QuestTemplate[]>(
+      `/quests/available?quest_type=${questType}`
+    );
   }
 
   async getActiveQuests(questType?: string): Promise<UserQuest[]> {

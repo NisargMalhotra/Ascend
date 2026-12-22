@@ -474,3 +474,183 @@ MOTIVATIONAL_QUOTES: list[dict[str, str]] = [
     {"quote": "The difference between the novice and the master is that the master has failed more times.", "source": "Koro-sensei — Assassination Classroom"},
     {"quote": "Do you have enough resolve to kill your own laziness?", "source": "Zoro — One Piece"},
 ]
+
+
+# ── Onboarding & Personalization Constants ──────────────────────────────────
+
+DEFAULT_TIMEZONE: str = "UTC"
+
+WEEKDAYS: list[str] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+DEFAULT_WEEKLY_SPLIT: dict[str, str] = {
+    "mon": "chest_triceps",
+    "tue": "back_biceps",
+    "wed": "legs",
+    "thu": "shoulders_core",
+    "fri": "upper_body",
+    "sat": "cardio_mobility",
+    "sun": "rest",
+}
+
+SPLIT_OPTIONS: list[dict[str, str]] = [
+    {"key": "chest_triceps", "label": "Chest + Triceps"},
+    {"key": "back_biceps", "label": "Back + Biceps"},
+    {"key": "legs", "label": "Legs"},
+    {"key": "shoulders_core", "label": "Shoulders + Core"},
+    {"key": "upper_body", "label": "Upper Body"},
+    {"key": "lower_body", "label": "Lower Body"},
+    {"key": "push", "label": "Push (Chest, Shoulders, Triceps)"},
+    {"key": "pull", "label": "Pull (Back, Biceps)"},
+    {"key": "full_body", "label": "Full Body"},
+    {"key": "cardio_mobility", "label": "Cardio + Mobility"},
+    {"key": "rest", "label": "Rest / Recovery"},
+]
+
+VALID_SPLIT_KEYS: set[str] = {opt["key"] for opt in SPLIT_OPTIONS}
+
+EXPERIENCE_LEVEL_OPTIONS: list[dict[str, str]] = [
+    {"key": "beginner", "label": "Beginner"},
+    {"key": "intermediate", "label": "Intermediate"},
+    {"key": "advanced", "label": "Advanced"},
+]
+
+GOAL_OPTIONS: list[dict[str, str]] = [
+    {"key": "software_engineer", "label": "Crack SWE / Interviews"},
+    {"key": "academic_excellence", "label": "Top Grades / Exam Mastery"},
+    {"key": "build_muscle", "label": "Build Muscle & Aesthetics"},
+    {"key": "get_stronger", "label": "Get Stronger"},
+    {"key": "improve_fitness", "label": "Stamina, Mobility & Health"},
+    {"key": "creative_mastery", "label": "Master a Creative Skill"},
+    {"key": "ship_projects", "label": "Build & Ship Real Projects"},
+    {"key": "deep_focus", "label": "Build Deep Focus & Discipline"},
+]
+
+ACADEMIC_SUBJECT_OPTIONS: list[dict[str, str]] = [
+    {"key": "dsa", "label": "DSA"},
+    {"key": "system_design", "label": "System Design"},
+    {"key": "web_dev", "label": "Web Development"},
+    {"key": "ml_ai", "label": "ML / AI"},
+    {"key": "dbms", "label": "DBMS / SQL"},
+    {"key": "operating_systems", "label": "Operating Systems"},
+    {"key": "computer_networks", "label": "Computer Networks"},
+    {"key": "oops", "label": "OOP & Design Patterns"},
+    {"key": "math", "label": "Math / Probability"},
+    {"key": "reading", "label": "Technical Reading"},
+]
+
+GYM_GOAL_OPTIONS: list[dict[str, str]] = [
+    {"key": "strength", "label": "Strength"},
+    {"key": "hypertrophy", "label": "Muscle Building (Hypertrophy)"},
+    {"key": "fat_loss", "label": "Fat Loss & Conditioning"},
+    {"key": "endurance", "label": "Endurance & Stamina"},
+    {"key": "general_fitness", "label": "General Fitness"},
+]
+
+EQUIPMENT_OPTIONS: list[dict[str, str]] = [
+    {"key": "bodyweight", "label": "Bodyweight Only"},
+    {"key": "dumbbells", "label": "Dumbbells"},
+    {"key": "barbell", "label": "Barbell & Rack"},
+    {"key": "bench", "label": "Bench"},
+    {"key": "cables", "label": "Cable Machine"},
+    {"key": "machines", "label": "Gym Machines"},
+    {"key": "pullup_bar", "label": "Pull-up Bar"},
+    {"key": "kettlebell", "label": "Kettlebell"},
+    {"key": "resistance_bands", "label": "Resistance Bands"},
+    {"key": "cardio_machine", "label": "Treadmill / Bike / Rower"},
+]
+
+INJURY_OPTIONS: list[dict[str, str]] = [
+    {"key": "shoulder", "label": "Shoulder"},
+    {"key": "lower_back", "label": "Lower Back"},
+    {"key": "knee", "label": "Knee"},
+    {"key": "wrist", "label": "Wrist"},
+    {"key": "elbow", "label": "Elbow"},
+    {"key": "ankle", "label": "Ankle"},
+    {"key": "hip", "label": "Hip"},
+    {"key": "neck", "label": "Neck"},
+]
+
+HOBBY_OPTIONS: list[dict[str, str]] = [
+    {"key": "guitar", "label": "Guitar"},
+    {"key": "drawing", "label": "Drawing / Sketching"},
+    {"key": "photography", "label": "Photography"},
+    {"key": "writing", "label": "Writing"},
+    {"key": "chess", "label": "Chess"},
+    {"key": "cooking", "label": "Cooking"},
+    {"key": "language_learning", "label": "Language Learning"},
+    {"key": "piano", "label": "Piano / Keyboard"},
+    {"key": "fiction_reading", "label": "Reading (Fiction / Non-fiction)"},
+    {"key": "video_editing", "label": "Video Editing"},
+]
+
+CURIOSITY_OPTIONS: list[dict[str, str]] = [
+    {"key": "rust", "label": "Rust / Systems Programming"},
+    {"key": "ui_design", "label": "UI / Product Design"},
+    {"key": "public_speaking", "label": "Public Speaking"},
+    {"key": "photography", "label": "Photography"},
+    {"key": "chess", "label": "Chess"},
+    {"key": "writing", "label": "Technical / Creative Writing"},
+    {"key": "cooking", "label": "Cooking"},
+    {"key": "calisthenics", "label": "Calisthenics"},
+    {"key": "music_theory", "label": "Music Theory"},
+    {"key": "guitar", "label": "Guitar"},
+    {"key": "drawing", "label": "Drawing / Sketching"},
+    {"key": "open_source", "label": "Open Source Contributing"},
+    {"key": "speed_reading", "label": "Structured Note-taking / Synthesis"},
+    {"key": "running_5k", "label": "5K Running"},
+]
+
+DISLIKE_OPTIONS: list[dict[str, str]] = [
+    {"key": "guitar", "label": "Guitar"},
+    {"key": "piano", "label": "Piano / Keyboard"},
+    {"key": "drawing", "label": "Drawing / Sketching"},
+    {"key": "photography", "label": "Photography"},
+    {"key": "writing", "label": "Writing"},
+    {"key": "public_speaking", "label": "Public Speaking"},
+    {"key": "running_5k", "label": "Running"},
+    {"key": "cooking", "label": "Cooking"},
+    {"key": "chess", "label": "Chess"},
+    {"key": "language_learning", "label": "Language Learning"},
+    {"key": "video_editing", "label": "Video Editing"},
+    {"key": "math", "label": "Heavy Math"},
+]
+
+GYM_INJURY_SAFETY_NOTE: str = (
+    "Injury filtering is informational only and not medical advice. "
+    "Stop immediately if you feel sharp pain, dizziness, or unusual discomfort."
+)
+
+# Limits for Phase 1/2
+FRONTIER_MAX_ACTIVE: int = 2
+TOPIC_NO_REPEAT_DAYS: int = 7
+
+# Backfill profile for the seeded demo account (nisarg@ascend.dev)
+DEFAULT_DEMO_PROFILE: dict = {
+    "email": "nisarg@ascend.dev",
+    "onboarding_completed": True,
+    "timezone": "Asia/Kolkata",
+    "goals": ["software_engineer", "build_muscle", "creative_mastery"],
+    "identity_target": "A disciplined CSE engineer with strong DSA skills, a consistent physique, and creative hobbies.",
+    "academic_subjects": [
+        {"key": "dsa", "label": "DSA", "is_custom": False, "current_level": "intermediate", "goal": "Solve interview problems cleanly with complexity analysis", "target": "2 problems/session"},
+        {"key": "system_design", "label": "System Design", "is_custom": False, "current_level": "beginner", "goal": "Design scalable web architectures", "target": "1 case study/week"},
+        {"key": "web_dev", "label": "Web Development", "is_custom": False, "current_level": "intermediate", "goal": "Ship full-stack portfolio apps", "target": "1 feature/session"},
+        {"key": "ml_ai", "label": "ML / AI", "is_custom": False, "current_level": "beginner", "goal": "Understand core ML models and build demos", "target": "1 concept/session"},
+        {"key": "reading", "label": "Technical Reading", "is_custom": False, "current_level": "intermediate", "goal": "Read and summarize engineering chapters", "target": "20 pages/session"},
+    ],
+    "gym_experience": "intermediate",
+    "gym_goal": "hypertrophy",
+    "equipment": ["bodyweight", "dumbbells", "barbell", "bench", "cables", "machines", "pullup_bar", "cardio_machine"],
+    "gym_days_per_week": 6,
+    "gym_session_minutes": 60,
+    "injuries": [],
+    "weekly_split": dict(DEFAULT_WEEKLY_SPLIT),
+    "hobbies": [
+        {"key": "guitar", "label": "Guitar", "is_custom": False, "current_level": "beginner", "goal": "Build clean chord transitions and play full songs"},
+        {"key": "drawing", "label": "Drawing / Sketching", "is_custom": False, "current_level": "beginner", "goal": "Practice line control and perspective sketches"},
+        {"key": "photography", "label": "Photography", "is_custom": False, "current_level": "beginner", "goal": "Improve composition and lighting"},
+    ],
+    "curiosities": ["open_source", "ui_design", "writing"],
+    "dislikes": [],
+    "daily_time_minutes": 120,
+}

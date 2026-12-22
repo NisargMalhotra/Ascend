@@ -4,17 +4,20 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from jose import jwt
 from passlib.context import CryptContext
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user
+from app.game_config import DEFAULT_TIMEZONE, DEFAULT_WEEKLY_SPLIT
+from app.models.profile import UserProfile
 from app.models.user import User, UserStats
 from app.schemas.user import TokenResponse, UserRegister, UserResponse
 
@@ -32,28 +35,48 @@ def _create_token(user_id: str) -> str:
     )
 
 
+def _safe_timezone(tz: str | None) -> str:
+    if not tz:
+        return DEFAULT_TIMEZONE
+    candidate = tz.strip()
+    try:
+        ZoneInfo(candidate)
+        return candidate
+    except (ZoneInfoNotFoundError, KeyError, ValueError):
+        return DEFAULT_TIMEZONE
+
+
 @router.post("/register", response_model=TokenResponse, status_code=201)
 async def register(
     body: UserRegister,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TokenResponse:
-    """Create a new account and return JWT."""
-    # Check duplicate
-    existing = await db.execute(select(User).where(User.email == body.email))
+    """Create a new account, stats row, un-onboarded profile, and return JWT."""
+    normalized_email = body.email.strip().lower()
+    existing = await db.execute(
+        select(User).where(func.lower(User.email) == normalized_email)
+    )
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=409, detail="Email already registered")
 
     user = User(
-        email=body.email,
-        username=body.username,
+        email=normalized_email,
+        username=body.username.strip(),
         hashed_password=pwd_context.hash(body.password),
     )
     db.add(user)
     await db.flush()
 
-    # Create stats row
     stats = UserStats(user_id=user.id)
+    profile = UserProfile(
+        user_id=user.id,
+        onboarding_completed=False,
+        timezone=_safe_timezone(body.timezone),
+        weekly_split=dict(DEFAULT_WEEKLY_SPLIT),
+        equipment=["bodyweight"],
+    )
     db.add(stats)
+    db.add(profile)
 
     token = _create_token(user.id)
     return TokenResponse(access_token=token)
@@ -65,7 +88,10 @@ async def login(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TokenResponse:
     """Authenticate and return JWT. Uses OAuth2 form (username=email)."""
-    result = await db.execute(select(User).where(User.email == form.username))
+    normalized_email = form.username.strip().lower()
+    result = await db.execute(
+        select(User).where(func.lower(User.email) == normalized_email)
+    )
     user = result.scalar_one_or_none()
 
     if not user or not pwd_context.verify(form.password, user.hashed_password):
@@ -81,6 +107,22 @@ async def login(
 @router.get("/me", response_model=UserResponse)
 async def me(
     user: Annotated[User, Depends(get_current_user)],
-) -> User:
-    """Get the current authenticated user."""
-    return user
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> UserResponse:
+    """Get the current authenticated user including onboarding status."""
+    profile_result = await db.execute(
+        select(UserProfile).where(UserProfile.user_id == user.id)
+    )
+    profile = profile_result.scalar_one_or_none()
+    return UserResponse(
+        id=user.id,
+        email=user.email,
+        username=user.username,
+        level=user.level,
+        total_xp=user.total_xp,
+        rank=user.rank,
+        momentum_days=user.momentum_days,
+        attributes=user.attributes,
+        onboarding_completed=bool(profile and profile.onboarding_completed),
+        timezone=profile.timezone if profile else DEFAULT_TIMEZONE,
+    )

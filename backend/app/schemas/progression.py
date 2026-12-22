@@ -25,6 +25,8 @@ class PlayerStatsResponse(BaseModel):
     attributes: dict[str, int]
     today_xp: int
     quote: dict[str, str]
+    onboarding_completed: bool = False
+    timezone: str = "UTC"
 
 
 class XPHistoryPoint(BaseModel):

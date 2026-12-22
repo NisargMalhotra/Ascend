@@ -16,7 +16,7 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await login(email, password);
+      await login(email.trim().toLowerCase(), password);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {
@@ -32,7 +32,7 @@ export default function LoginPage() {
           <h1 className="text-5xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
             ASCEND
           </h1>
-          <p className="text-gray-500 mt-3 text-sm">
+          <p className="text-gray-400 mt-3 text-sm">
             Turn your real life into character progression.
           </p>
         </div>
@@ -78,7 +78,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {loading ? (
               <span className="animate-pulse">Entering dungeon...</span>
@@ -87,15 +87,15 @@ export default function LoginPage() {
             )}
           </button>
 
-          <p className="text-center text-sm text-gray-500">
-            New player?{" "}
+          <div className="border-t border-gray-800 pt-4 space-y-2 text-center">
+            <p className="text-sm text-gray-400">New to ASCEND?</p>
             <Link
-              href="/login/register"
-              className="text-blue-400 hover:text-blue-300 transition-colors"
+              href="/register"
+              className="btn-secondary w-full block text-center text-blue-300 border-blue-500/40 hover:border-blue-400 hover:bg-blue-950/30"
             >
-              Create Account
+              Create account
             </Link>
-          </p>
+          </div>
         </form>
       </div>
     </div>

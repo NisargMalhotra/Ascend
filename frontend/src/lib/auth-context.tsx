@@ -10,13 +10,17 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "./api";
-import type { PlayerStats } from "./types";
+import type { AuthUser } from "./types";
 
 interface AuthContextValue {
-  user: PlayerStats | null;
+  user: AuthUser | null;
   token: string | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (username: string, email: string, password: string) => Promise<void>;
+  register: (
+    username: string,
+    email: string,
+    password: string
+  ) => Promise<void>;
   logout: () => void;
   isLoading: boolean;
   refreshUser: () => Promise<void>;
@@ -25,7 +29,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<PlayerStats | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
@@ -68,18 +72,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(data.access_token);
       const me = await api.getMe();
       setUser(me);
-      router.push("/");
+      router.push(me.onboarding_completed ? "/" : "/onboarding");
     },
     [router]
   );
 
   const register = useCallback(
     async (username: string, email: string, password: string) => {
-      const data = await api.register(username, email, password);
+      const timezone =
+        typeof Intl !== "undefined"
+          ? Intl.DateTimeFormat().resolvedOptions().timeZone
+          : "UTC";
+      const data = await api.register(username, email, password, timezone);
       setToken(data.access_token);
       const me = await api.getMe();
       setUser(me);
-      router.push("/");
+      router.push("/onboarding");
     },
     [router]
   );

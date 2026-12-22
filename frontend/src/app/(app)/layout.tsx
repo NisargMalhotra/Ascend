@@ -10,8 +10,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (isLoading) return;
+    if (!user) {
       router.push("/login");
+    } else if (!user.onboarding_completed) {
+      router.push("/onboarding");
     }
   }, [isLoading, user, router]);
 
@@ -28,7 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user) return null;
+  if (!user || !user.onboarding_completed) return null;
 
   return (
     <div className="min-h-screen bg-gray-950">

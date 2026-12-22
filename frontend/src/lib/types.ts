@@ -1,5 +1,18 @@
 // Match these exactly to the backend Pydantic schemas
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  username: string;
+  level: number;
+  total_xp: number;
+  rank: string;
+  momentum_days: number;
+  attributes: Record<string, number>;
+  onboarding_completed: boolean;
+  timezone: string;
+}
+
 export interface PlayerStats {
   id: string;
   username: string;
@@ -18,6 +31,8 @@ export interface PlayerStats {
   attributes: Record<string, number>;
   today_xp: number;
   quote: { quote: string; source: string };
+  onboarding_completed: boolean;
+  timezone: string;
 }
 
 export interface ActivityCreate {
@@ -140,4 +155,69 @@ export interface UserAchievement {
   id: string;
   earned_at: string;
   achievement_def: AchievementDef;
+}
+
+export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
+export type GymGoal =
+  | "strength"
+  | "hypertrophy"
+  | "fat_loss"
+  | "endurance"
+  | "general_fitness";
+
+export interface OptionItem {
+  key: string;
+  label: string;
+}
+
+export interface SubjectPreference {
+  key: string;
+  label: string;
+  is_custom: boolean;
+  current_level: ExperienceLevel;
+  goal: string;
+  target: string;
+}
+
+export interface HobbyPreference {
+  key: string;
+  label: string;
+  is_custom: boolean;
+  current_level: ExperienceLevel;
+  goal: string;
+}
+
+export interface UserPreferences {
+  onboarding_completed?: boolean;
+  timezone: string;
+  goals: string[];
+  identity_target: string;
+  academic_subjects: SubjectPreference[];
+  gym_experience: ExperienceLevel;
+  gym_goal: GymGoal;
+  equipment: string[];
+  gym_days_per_week: number;
+  gym_session_minutes: number;
+  injuries: string[];
+  weekly_split: Record<string, string>;
+  hobbies: HobbyPreference[];
+  curiosities: string[];
+  dislikes: string[];
+  daily_time_minutes: number;
+}
+
+export interface OnboardingCatalog {
+  goals: OptionItem[];
+  academic_subjects: OptionItem[];
+  gym_experience: OptionItem[];
+  gym_goals: OptionItem[];
+  equipment: OptionItem[];
+  injuries: OptionItem[];
+  split_options: OptionItem[];
+  default_weekly_split: Record<string, string>;
+  hobbies: OptionItem[];
+  curiosities: OptionItem[];
+  dislikes: OptionItem[];
+  experience_levels: OptionItem[];
+  safety_note: string;
 }

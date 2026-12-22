@@ -26,6 +26,7 @@ app.include_router(activities.router, prefix="/api/v1")
 app.include_router(quests.router, prefix="/api/v1")
 app.include_router(progress.router, prefix="/api/v1")
 app.include_router(profile.router, prefix="/api/v1")
+app.include_router(profile.preferences_router, prefix="/api/v1")
 
 
 @app.get("/health")

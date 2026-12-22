@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -9,7 +10,7 @@ import {
   getAttributeIcon,
   formatNumber,
 } from "@/lib/utils";
-import type { PlayerStats, UserAchievement } from "@/lib/types";
+import type { PlayerStats, UserAchievement, UserPreferences } from "@/lib/types";
 
 const ATTRIBUTE_COLORS: Record<string, string> = {
   INT: "from-blue-600 to-blue-400",
@@ -34,17 +35,20 @@ export default function ProfilePage() {
   const { user } = useAuth();
   const [stats, setStats] = useState<PlayerStats | null>(null);
   const [achievements, setAchievements] = useState<UserAchievement[]>([]);
+  const [prefs, setPrefs] = useState<UserPreferences | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetch = async () => {
       try {
-        const [s, a] = await Promise.all([
+        const [s, a, p] = await Promise.all([
           api.getPlayerStats(),
           api.getAchievements(),
+          api.getPreferences().catch(() => null),
         ]);
         setStats(s);
         setAchievements(a);
+        setPrefs(p);
       } catch (err) {
         console.error("Profile fetch error:", err);
       } finally {
@@ -198,6 +202,54 @@ export default function ProfilePage() {
                 </span>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* Preferences & Onboarding */}
+      <div className="card space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
+              Quest Preferences & Split
+            </h2>
+            <p className="text-xs text-gray-500 mt-1">
+              Timezone: {prefs?.timezone ?? stats.timezone}
+              {prefs
+                ? ` • Daily budget: ${prefs.daily_time_minutes} min • Gym: ${prefs.gym_experience}`
+                : ""}
+            </p>
+          </div>
+          <Link href="/onboarding?edit=1" className="btn-secondary text-sm text-center">
+            Edit Preferences / Redo Onboarding
+          </Link>
+        </div>
+        {prefs && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div className="bg-gray-800/50 border border-gray-700/50 rounded-lg p-3">
+              <p className="text-gray-400 font-semibold mb-1">Academics</p>
+              <p className="text-gray-200">
+                {prefs.academic_subjects.length > 0
+                  ? prefs.academic_subjects.map((s) => s.label).join(", ")
+                  : "None selected"}
+              </p>
+            </div>
+            <div className="bg-gray-800/50 border border-gray-700/50 rounded-lg p-3">
+              <p className="text-gray-400 font-semibold mb-1">Hobbies</p>
+              <p className="text-gray-200">
+                {prefs.hobbies.length > 0
+                  ? prefs.hobbies.map((h) => h.label).join(", ")
+                  : "None selected"}
+              </p>
+            </div>
+            <div className="bg-gray-800/50 border border-gray-700/50 rounded-lg p-3">
+              <p className="text-gray-400 font-semibold mb-1">Dislikes</p>
+              <p className="text-gray-200">
+                {prefs.dislikes.length > 0
+                  ? prefs.dislikes.join(", ")
+                  : "None"}
+              </p>
+            </div>
           </div>
         )}
       </div>

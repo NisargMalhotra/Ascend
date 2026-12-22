@@ -44,6 +44,7 @@ from app.services import achievement_service, quest_service
 from app.services.level_system import determine_rank, get_level_info
 from app.services.momentum import get_current_state
 from app.services.timezone_utils import user_local_today
+from app.services.xp_ledger_service import get_local_day_xp
 
 router = APIRouter(prefix="/player", tags=["player"])
 preferences_router = APIRouter(prefix="/profile", tags=["profile"])
@@ -94,18 +95,10 @@ async def player_stats(
     today = _user_today(tz_name)
 
     level_info = get_level_info(user.total_xp)
-    rank_info = determine_rank(user.level, user.attributes)
+    rank_info = determine_rank(level_info.level, user.attributes)
     momentum_state = get_current_state(user.momentum_days)
 
-    result = await db.execute(
-        select(func.coalesce(func.sum(Activity.total_xp_earned), 0)).where(
-            and_(
-                Activity.user_id == user.id,
-                Activity.activity_date == today,
-            )
-        )
-    )
-    today_xp = result.scalar() or 0
+    today_xp = await get_local_day_xp(db, user.id, tz_name, local_date=today)
 
     quote = random.choice(MOTIVATIONAL_QUOTES)
 

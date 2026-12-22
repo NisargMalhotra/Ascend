@@ -140,6 +140,9 @@ STRONG_ATTRIBUTE_FACTOR: int = 5
 # Number of strong attributes needed for an early rank promotion
 STRONG_ATTRIBUTES_FOR_PROMOTION: int = 4
 
+# Minimum player level required before early rank promotion is unlocked
+EARLY_PROMOTION_MIN_LEVEL: int = 5
+
 
 # ── Momentum System ──────────────────────────────────────────────────────────
 # (min_days, multiplier) — sorted ascending. Pick the highest matching tier.

@@ -85,5 +85,8 @@ class ActivityLogResult(BaseModel):
     new_attributes: dict[str, int]
     achievements_earned: list[AchievementEarned] = []
     quests_completed: list[str] = []
+    quest_bonus_xp: int = 0
     daily_bonus_xp: int = 0
+    achievements_xp: int = 0
+    total_xp_gained: int = 0
     linked_quest_id: str | None = None

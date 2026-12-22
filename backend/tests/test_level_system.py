@@ -160,6 +160,27 @@ class TestDetermineRank:
         rank_info = determine_rank(80, {})
         assert rank_info.rank == Rank.SS
 
+    def test_early_promotion_blocked_below_level_5(self) -> None:
+        """Levels 1–4 cannot receive early rank promotion even with 6 strong attrs."""
+        attrs = {
+            "INT": 500, "STR": 500, "DEX": 500,
+            "FOCUS": 500, "CREATIVITY": 500, "VITALITY": 500,
+        }
+        for lvl in (1, 2, 3, 4):
+            rank_info = determine_rank(lvl, attrs)
+            assert rank_info.rank == Rank.E
+            assert not rank_info.promoted_early
+
+    def test_early_promotion_allowed_at_level_5(self) -> None:
+        """Level 5 with 4 strong attrs (>= 25) qualifies for early promotion E -> D."""
+        attrs = {
+            "INT": 25, "STR": 25, "DEX": 25,
+            "FOCUS": 25, "CREATIVITY": 0, "VITALITY": 0,
+        }
+        rank_info = determine_rank(5, attrs)
+        assert rank_info.rank == Rank.D
+        assert rank_info.promoted_early
+
     def test_early_promotion_with_strong_attrs(self) -> None:
         """Level 38 + 4 strong attributes → promoted from B to A."""
         # Strong threshold at level 38: 38 × 5 = 190

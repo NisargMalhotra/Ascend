@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.game_config import DEFAULT_TIMEZONE, WEEKDAYS
@@ -42,3 +42,19 @@ def rest_weekdays_from_split(weekly_split: dict[str, str] | None) -> set[int]:
         for idx, key in enumerate(WEEKDAYS)
         if weekly_split.get(key) == "rest"
     }
+
+
+def local_day_utc_bounds(tz_name: str | None, local_date: date) -> tuple[datetime, datetime]:
+    """Return [start_utc_naive, end_utc_naive) matching the user's local calendar day."""
+    tz = get_zoneinfo(tz_name)
+    start_local = datetime.combine(local_date, time.min, tzinfo=tz)
+    end_local = datetime.combine(local_date + timedelta(days=1), time.min, tzinfo=tz)
+    start_utc = start_local.astimezone(timezone.utc).replace(tzinfo=None)
+    end_utc = end_local.astimezone(timezone.utc).replace(tzinfo=None)
+    return start_utc, end_utc
+
+
+def utc_naive_to_local_date(dt: datetime, tz_name: str | None) -> date:
+    """Convert a UTC timestamp (naive or aware) into the user's local calendar date."""
+    aware = dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+    return aware.astimezone(get_zoneinfo(tz_name)).date()

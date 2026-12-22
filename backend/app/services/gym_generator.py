@@ -83,12 +83,17 @@ def _resolve_substitute(
     injuries: set[str],
     chosen_keys: set[str],
 ) -> tuple[str | None, str]:
-    """Resolve an easier substitute strictly from safe, equipped library exercises."""
-    # Prefer unused safe substitute first, then allow any safe library substitute
+    """Resolve a strictly easier substitute from safe, equipped library exercises.
+
+    Never substitutes an exercise of equal or higher complexity tier, and never
+    falls back to a random same-group exercise that might be harder.
+    """
     safe_subs: list[ExerciseConfig] = []
     for sub_key in ex.substitute_keys:
         sub = _EX_BY_KEY.get(sub_key)
         if sub is None or sub.key == ex.key:
+            continue
+        if sub.complexity_tier >= ex.complexity_tier:
             continue
         if _has_equipment(sub, user_equipment) and _is_injury_safe(sub, injuries):
             safe_subs.append(sub)
@@ -98,20 +103,7 @@ def _resolve_substitute(
         best = unused[0] if unused else safe_subs[0]
         return best.key, best.name
 
-    # Search same primary muscle group for a gentle safe fallback if no explicit sub passes
-    same_group = [
-        cand
-        for cand in EXERCISE_LIBRARY
-        if cand.primary_group == ex.primary_group
-        and cand.key != ex.key
-        and _has_equipment(cand, user_equipment)
-        and _is_injury_safe(cand, injuries)
-    ]
-    same_group.sort(key=lambda c: (_DIFFICULTY_RANK.get(c.difficulty, 0), c.key))
-    if same_group:
-        return same_group[0].key, same_group[0].name
-
-    return None, "No safe substitute in current filter — reduce load/range or skip and focus on pain-free work."
+    return None, "Already at the gentlest option in your filter — reduce load/range or skip and stay pain-free."
 
 
 def _stable_rotation_offset(user_id: str, seed_tag: str, week_num: int, pool_size: int) -> int:

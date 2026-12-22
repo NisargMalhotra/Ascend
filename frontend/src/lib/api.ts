@@ -7,16 +7,35 @@ import type {
   ActivityLogResult,
   QuestTemplate,
   UserQuest,
+  QuestSection,
+  TodayQuestsResponse,
+  QuestCompleteRequest,
+  QuestCompleteResponse,
+  FrontierOverviewResponse,
   ProgressSummary,
   XPHistoryPoint,
   CategoryBreakdown,
+  TimelineEvent,
+  SectionProgressResponse,
   UserAchievement,
   OnboardingCatalog,
   UserPreferences,
+  QuestMatchCandidate,
 } from "./types";
 
-const BASE_URL = "http://localhost:8000/api/v1";
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 const AUTH_PATHS = new Set(["/login", "/login/register", "/register"]);
+
+export class QuestMatchAmbiguousError extends Error {
+  candidates: QuestMatchCandidate[];
+
+  constructor(message: string, candidates: QuestMatchCandidate[]) {
+    super(message);
+    this.name = "QuestMatchAmbiguousError";
+    this.candidates = candidates;
+  }
+}
 
 function extractErrorMessage(errorBody: unknown, fallback: string): string {
   if (!errorBody || typeof errorBody !== "object") return fallback;
@@ -74,13 +93,29 @@ class ApiClient {
         typeof window !== "undefined" &&
         !AUTH_PATHS.has(window.location.pathname)
       ) {
-        window.location.href = "/login";
+        window.location.assign("/login");
       }
       throw new Error("Unauthorized");
     }
 
     if (!response.ok) {
       const errorBody = await response.json().catch(() => ({}));
+      if (
+        response.status === 409 &&
+        errorBody &&
+        typeof errorBody === "object" &&
+        (errorBody as { code?: string }).code === "QUEST_MATCH_AMBIGUOUS"
+      ) {
+        const payload = errorBody as {
+          detail?: string;
+          candidates?: QuestMatchCandidate[];
+        };
+        throw new QuestMatchAmbiguousError(
+          payload.detail ||
+            "This activity may match an open quest. Confirm whether to link it or log separately.",
+          Array.isArray(payload.candidates) ? payload.candidates : []
+        );
+      }
       throw new Error(
         extractErrorMessage(
           errorBody,
@@ -199,7 +234,53 @@ class ApiClient {
     });
   }
 
-  // ─── Quests ─────────────────────────────────────────────
+  // ─── Personalized Quests & Frontier ────────────────────
+
+  async getTodayQuests(section?: QuestSection): Promise<TodayQuestsResponse> {
+    const query = section ? `?section=${section}` : "";
+    return this.request<TodayQuestsResponse>(`/quests/today${query}`);
+  }
+
+  async completeQuest(
+    questId: string,
+    payload: QuestCompleteRequest
+  ): Promise<QuestCompleteResponse> {
+    return this.request<QuestCompleteResponse>(`/quests/${questId}/complete`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getFrontierOverview(): Promise<FrontierOverviewResponse> {
+    return this.request<FrontierOverviewResponse>("/quests/frontier/available");
+  }
+
+  async acceptFrontier(frontierKey: string): Promise<UserQuest> {
+    return this.request<UserQuest>("/quests/frontier/accept", {
+      method: "POST",
+      body: JSON.stringify({ frontier_key: frontierKey }),
+    });
+  }
+
+  async swapFrontier(
+    questId: string,
+    newFrontierKey: string
+  ): Promise<UserQuest> {
+    return this.request<UserQuest>(`/quests/frontier/${questId}/swap`, {
+      method: "POST",
+      body: JSON.stringify({ new_frontier_key: newFrontierKey }),
+    });
+  }
+
+  async completeFrontierMilestone(
+    questId: string,
+    milestoneIndex: number
+  ): Promise<QuestCompleteResponse> {
+    return this.request<QuestCompleteResponse>(
+      `/quests/frontier/${questId}/milestone/${milestoneIndex}/complete`,
+      { method: "POST" }
+    );
+  }
 
   async getAvailableQuests(questType = "DAILY"): Promise<QuestTemplate[]> {
     return this.request<QuestTemplate[]>(
@@ -231,6 +312,16 @@ class ApiClient {
 
   async getCategoryBreakdown(): Promise<CategoryBreakdown[]> {
     return this.request<CategoryBreakdown[]>("/progress/category-breakdown");
+  }
+
+  async getSectionProgress(
+    section: "GYM" | "ACADEMICS" | "HOBBIES"
+  ): Promise<SectionProgressResponse> {
+    return this.request<SectionProgressResponse>(`/progress/section/${section}`);
+  }
+
+  async getTimeline(limit = 20): Promise<TimelineEvent[]> {
+    return this.request<TimelineEvent[]>(`/progress/timeline?limit=${limit}`);
   }
 
   // ─── Achievements ───────────────────────────────────────

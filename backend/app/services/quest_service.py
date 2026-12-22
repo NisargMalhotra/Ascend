@@ -54,6 +54,107 @@ _SECTION_TO_CATEGORY: dict[str, str] = {
 }
 
 
+def compute_quest_xp_breakdown(
+    user: User,
+    quest: UserQuest,
+    linked_activity_xp: int = 0,
+) -> dict[str, int]:
+    """Compute server-authoritative real XP breakdown for a quest card.
+
+    Daily quests earn activity XP + quest bonus. Frontier quests earn per-milestone
+    XP + completion bonus. Rest days earn 0 XP.
+    """
+    payload = quest.payload or {}
+    if payload.get("is_rest_day"):
+        return {
+            "estimated_activity_xp": 0,
+            "quest_bonus_xp": 0,
+            "estimated_total_xp": 0,
+            "milestone_xp_total": 0,
+            "completion_bonus_xp": 0,
+            "activity_xp_earned": 0,
+            "total_xp_earned": 0,
+        }
+
+    if quest.section == "FRONTIER" or quest.quest_type == "FRONTIER":
+        milestones = quest.milestone_state or []
+        ms_total = sum(int(m.get("xp_reward") or 0) for m in milestones)
+        comp_bonus = int(payload.get("xp_reward") or 0)
+        total = ms_total + comp_bonus
+        return {
+            "estimated_activity_xp": 0,
+            "quest_bonus_xp": total,
+            "estimated_total_xp": total,
+            "milestone_xp_total": ms_total,
+            "completion_bonus_xp": comp_bonus,
+            "activity_xp_earned": 0,
+            "total_xp_earned": int(quest.xp_earned or 0),
+        }
+
+    section = quest.section or "ACADEMICS"
+    category_str = (
+        payload.get("category")
+        or (quest.template.category if quest.template else None)
+        or _SECTION_TO_CATEGORY.get(section, "STUDY")
+    )
+    cat = Category(category_str)
+    diff_raw = payload.get("difficulty_tag") or (
+        quest.template.difficulty_tag if quest.template else None
+    )
+    diff = Difficulty(diff_raw) if diff_raw in ("EASY", "MEDIUM", "HARD") else None
+    est_minutes = (
+        payload.get("estimated_minutes")
+        or (quest.template.target_minutes if quest.template else None)
+        or 30
+    )
+    est_count = max(
+        1,
+        int(
+            payload.get("target_count")
+            or (quest.template.target_count if quest.template else None)
+            or quest.target
+            or 1
+        ),
+    )
+    mult = momentum_service.get_multiplier(user.momentum_days)
+    act_preview = xp_engine.calculate_xp(
+        category=cat,
+        count=est_count,
+        momentum_multiplier=mult,
+        duration_minutes=int(est_minutes),
+        difficulty=diff,
+    )
+    bonus = int(
+        payload.get("xp_reward")
+        or (quest.template.xp_reward if quest.template else 0)
+    )
+    act_earned = int(linked_activity_xp or 0)
+    quest_earned = int(quest.xp_earned or 0)
+    return {
+        "estimated_activity_xp": act_preview.total_xp,
+        "quest_bonus_xp": bonus,
+        "estimated_total_xp": act_preview.total_xp + bonus,
+        "milestone_xp_total": 0,
+        "completion_bonus_xp": bonus,
+        "activity_xp_earned": act_earned,
+        "total_xp_earned": act_earned + quest_earned,
+    }
+
+
+async def load_linked_activity_xp_map(
+    db: AsyncSession,
+    quests: list[UserQuest],
+) -> dict[str, int]:
+    """Fetch total_xp_earned for all activities linked to the supplied quests."""
+    act_ids = list({q.linked_activity_id for q in quests if q.linked_activity_id})
+    if not act_ids:
+        return {}
+    res = await db.execute(
+        select(Activity.id, Activity.total_xp_earned).where(Activity.id.in_(act_ids))
+    )
+    return {row[0]: int(row[1] or 0) for row in res.all()}
+
+
 @dataclass
 class QuestCompletionOutcome:
     quest: UserQuest
@@ -602,7 +703,9 @@ async def complete_quest_progress(
     user.level = level_from_xp(user.total_xp)
     user.rank = determine_rank(user.level, user.attributes).rank.value
 
-    earned = await achievement_service.check_achievements(db, user, today=today)
+    earned = await achievement_service.check_achievements(
+        db, user, today=today, tz_name=profile.timezone
+    )
     if earned:
         user.level = level_from_xp(user.total_xp)
         user.rank = determine_rank(user.level, user.attributes).rank.value
@@ -913,7 +1016,9 @@ async def complete_frontier_milestone(
     user.level = level_from_xp(user.total_xp)
     user.rank = determine_rank(user.level, user.attributes).rank.value
 
-    earned = await achievement_service.check_achievements(db, user, today=local_date)
+    earned = await achievement_service.check_achievements(
+        db, user, today=local_date, tz_name=profile.timezone
+    )
     if earned:
         user.level = level_from_xp(user.total_xp)
         user.rank = determine_rank(user.level, user.attributes).rank.value

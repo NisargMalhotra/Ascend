@@ -12,21 +12,30 @@ from sqlalchemy import select, func, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.game_config import DEFAULT_TIMEZONE
 from app.models.achievement import AchievementDef, UserAchievement
 from app.models.activity import Activity, XPLedger
+from app.models.profile import UserProfile
 from app.models.user import User
+from app.services.xp_ledger_service import get_local_day_xp
 
 
 async def check_achievements(
     db: AsyncSession,
     user: User,
     today: date | None = None,
+    tz_name: str | None = None,
 ) -> list[AchievementDef]:
     """Check all unearned achievements and award any that are now satisfied.
 
     Returns list of newly earned achievement definitions.
     """
     today = today or date.today()
+    if tz_name is None:
+        tz_res = await db.execute(
+            select(UserProfile.timezone).where(UserProfile.user_id == user.id)
+        )
+        tz_name = tz_res.scalar_one_or_none() or DEFAULT_TIMEZONE
     newly_earned: list[AchievementDef] = []
 
     # Get IDs of already earned achievements
@@ -45,7 +54,7 @@ async def check_achievements(
         if achievement.id in earned_ids:
             continue
 
-        if await _evaluate_condition(db, user, achievement.condition, today):
+        if await _evaluate_condition(db, user, achievement.condition, today, tz_name):
             # Award it
             user_achievement = UserAchievement(
                 user_id=user.id,
@@ -90,6 +99,7 @@ async def _evaluate_condition(
     user: User,
     condition: dict,
     today: date,
+    tz_name: str,
 ) -> bool:
     """Evaluate an achievement condition against current state."""
     ctype = condition.get("type")
@@ -150,25 +160,7 @@ async def _evaluate_condition(
         return distinct_categories >= 3
 
     elif ctype == "daily_xp":
-        from app.models.quest import UserQuest
-        act_result = await db.execute(
-            select(func.coalesce(func.sum(Activity.total_xp_earned), 0)).where(
-                and_(
-                    Activity.user_id == user.id,
-                    Activity.activity_date == today,
-                )
-            )
-        )
-        quest_result = await db.execute(
-            select(func.coalesce(func.sum(UserQuest.xp_earned), 0)).where(
-                and_(
-                    UserQuest.user_id == user.id,
-                    UserQuest.assigned_date == today,
-                    UserQuest.status != "EXPIRED",
-                )
-            )
-        )
-        daily_xp = (act_result.scalar() or 0) + (quest_result.scalar() or 0)
+        daily_xp = await get_local_day_xp(db, user.id, tz_name, local_date=today)
         return daily_xp >= threshold
 
     return False

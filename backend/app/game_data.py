@@ -36,6 +36,7 @@ class ExerciseConfig:
     weight_increment_kg: float  # 0.0 for bodyweight/timed
     progression_type: str = "weight_and_reps"  # weight_and_reps, reps_only, duration
     effort_note: str = ""
+    complexity_tier: int = 2  # 1=easiest regression .. 5=hardest compound
 
 
 EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
@@ -50,6 +51,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Retract and depress shoulder blades", "Keep feet planted and forearms vertical", "Lower bar smoothly to mid-chest"),
         substitute_keys=("flat_db_press", "machine_chest_press", "incline_push_up"),
         estimated_minutes_per_set=3.0, weight_increment_kg=2.5,
+        complexity_tier=5,
     ),
     ExerciseConfig(
         key="incline_db_press", name="Incline Dumbbell Press",
@@ -61,6 +63,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Set bench to 20–30 degrees", "Tuck elbows roughly 45 degrees", "Press without slamming dumbbells together"),
         substitute_keys=("machine_chest_press", "incline_push_up", "band_chest_press"),
         estimated_minutes_per_set=2.5, weight_increment_kg=2.0,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="incline_barbell_press", name="Incline Barbell Press",
@@ -72,6 +75,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Bench at 20–30 degrees", "Keep shoulder blades pinned down", "Touch upper chest cleanly under control"),
         substitute_keys=("incline_db_press", "machine_chest_press", "incline_push_up"),
         estimated_minutes_per_set=2.8, weight_increment_kg=2.5,
+        complexity_tier=5,
     ),
     ExerciseConfig(
         key="flat_db_press", name="Flat Dumbbell Bench Press",
@@ -81,8 +85,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist", "elbow"), difficulty="beginner",
         base_sets=3, reps_min=8, reps_max=12, rest_seconds=90, target_rir=2.0,
         form_cues=("Drive feet lightly into floor", "Lower dumbbells outside mid-chest", "Keep shoulders tucked back"),
-        substitute_keys=("db_floor_press", "machine_chest_press", "incline_push_up"),
+        substitute_keys=("machine_chest_press", "db_floor_press", "incline_push_up"),
         estimated_minutes_per_set=2.4, weight_increment_kg=2.0,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="db_floor_press", name="Dumbbell Floor Press",
@@ -92,8 +97,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist", "elbow"), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=12, rest_seconds=75, target_rir=2.5,
         form_cues=("Stop gently when upper arms kiss the floor", "Keep wrists stacked above elbows", "Press straight up with control"),
-        substitute_keys=("machine_chest_press", "band_chest_press", "incline_push_up"),
+        substitute_keys=("band_chest_press", "incline_push_up"),
         estimated_minutes_per_set=2.2, weight_increment_kg=2.0,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="machine_chest_press", name="Machine Chest Press",
@@ -105,6 +111,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Adjust seat so handles line up with mid-chest", "Keep back glued to pad", "Control the return without slamming stack"),
         substitute_keys=("band_chest_press", "incline_push_up"),
         estimated_minutes_per_set=2.0, weight_increment_kg=2.5,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="cable_chest_fly", name="Cable Chest Fly",
@@ -114,8 +121,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "elbow"), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Keep a soft bend in elbows throughout", "Lead with inner elbows squeezing across chest", "Pause 1 second at stretch"),
-        substitute_keys=("pec_deck_fly", "db_incline_fly", "band_chest_fly"),
+        substitute_keys=("pec_deck_fly", "band_chest_fly"),
         estimated_minutes_per_set=1.8, weight_increment_kg=2.5,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="pec_deck_fly", name="Pec Deck Fly",
@@ -125,8 +133,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder",), difficulty="beginner",
         base_sets=2, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Align handles at mid-chest height", "Open only until a mild chest stretch", "Exhale and squeeze pads together"),
-        substitute_keys=("cable_chest_fly", "band_chest_fly"),
+        substitute_keys=("band_chest_fly",),
         estimated_minutes_per_set=1.8, weight_increment_kg=2.5,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="db_incline_fly", name="Incline Dumbbell Fly",
@@ -136,8 +145,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "elbow", "wrist"), difficulty="intermediate",
         base_sets=3, reps_min=10, reps_max=14, rest_seconds=60, target_rir=2.0,
         form_cues=("Soft bend in elbows", "Open smoothly to mild stretch, not below torso", "Squeeze chest to bring dumbbells above sternum"),
-        substitute_keys=("cable_chest_fly", "pec_deck_fly", "band_chest_fly"),
+        substitute_keys=("pec_deck_fly", "band_chest_fly", "band_chest_press"),
         estimated_minutes_per_set=2.0, weight_increment_kg=1.0,
+        complexity_tier=5,
     ),
     ExerciseConfig(
         key="push_up", name="Standard Push-Up",
@@ -147,8 +157,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist", "elbow"), difficulty="beginner",
         base_sets=3, reps_min=8, reps_max=15, rest_seconds=75, target_rir=2.5,
         form_cues=("Keep body in a straight line from head to heels", "Brace glutes and abs", "Lower chest close to floor, elbows ~45 degrees"),
-        substitute_keys=("incline_push_up", "band_chest_press"),
+        substitute_keys=("incline_push_up", "band_chest_press", "wall_push_up"),
         estimated_minutes_per_set=2.0, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="incline_push_up", name="Incline Push-Up",
@@ -158,8 +169,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist", "elbow"), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=15, rest_seconds=60, target_rir=2.5,
         form_cues=("Hands on a sturdy bench or desk edge", "Keep ribs tucked down", "Control descent smoothly"),
-        substitute_keys=("band_chest_press", "push_up"),
+        substitute_keys=("wall_push_up",),
         estimated_minutes_per_set=1.8, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="band_chest_press", name="Resistance Band Chest Press",
@@ -169,8 +181,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist"), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.5,
         form_cues=("Anchor band at chest height", "Stagger stance for balance", "Pause briefly at full extension"),
-        substitute_keys=("band_chest_fly", "incline_push_up"),
+        substitute_keys=("wall_push_up",),
         estimated_minutes_per_set=1.7, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="band_chest_fly", name="Resistance Band Chest Fly",
@@ -180,8 +193,22 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder",), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.5,
         form_cues=("Keep soft elbow bend", "Bring hands together across mid-chest", "Control return without shrugging"),
-        substitute_keys=("band_chest_press",),
+        substitute_keys=("wall_push_up",),
         estimated_minutes_per_set=1.7, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
+    ),
+
+    ExerciseConfig(
+        key="wall_push_up", name="Wall Push-Up",
+        primary_group="chest", muscle_groups=("chest", "triceps", "shoulders"),
+        movement_pattern="incline_press", is_main_lift=False,
+        equipment_options=(("bodyweight",),),
+        contraindications=("shoulder", "wrist"), difficulty="beginner",
+        base_sets=2, reps_min=10, reps_max=15, rest_seconds=45, target_rir=3.0,
+        form_cues=("Stand arm's length from a wall", "Keep body straight from head to heels", "Lower chest softly toward wall and press back"),
+        substitute_keys=(),
+        estimated_minutes_per_set=1.5, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=1,
     ),
 
     # ── TRICEPS (pushdown / overhead / press-dip variety) ──
@@ -193,8 +220,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("elbow",), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Pin elbows beside your ribcage", "Spread rope ends at the bottom", "Let forearms return smoothly past 90 degrees"),
-        substitute_keys=("band_tricep_pushdown", "db_kickback"),
+        substitute_keys=("band_tricep_pushdown",),
         estimated_minutes_per_set=1.8, weight_increment_kg=2.5,
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="cable_overhead_ext", name="Cable Overhead Rope Extension",
@@ -206,6 +234,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Step forward into a stable staggered stance", "Keep head neutral and elbows tucked", "Extend arms forward cleanly"),
         substitute_keys=("rope_tricep_pushdown", "band_tricep_pushdown"),
         estimated_minutes_per_set=1.9, weight_increment_kg=2.5,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="overhead_db_tricep_ext", name="Overhead Dumbbell Tricep Extension",
@@ -215,8 +244,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "elbow", "wrist"), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=12, rest_seconds=60, target_rir=2.0,
         form_cues=("Brace core to avoid arching lower back", "Keep upper arms pointing near vertical", "Lower slowly behind head"),
-        substitute_keys=("db_kickback", "rope_tricep_pushdown", "band_tricep_pushdown"),
+        substitute_keys=("rope_tricep_pushdown", "band_tricep_pushdown"),
         estimated_minutes_per_set=1.9, weight_increment_kg=1.0,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="db_kickback", name="Dumbbell Tricep Kickback",
@@ -226,8 +256,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("elbow", "lower_back"), difficulty="beginner",
         base_sets=2, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Hinge slightly with flat back", "Keep upper arm parallel to torso", "Avoid swinging weight"),
-        substitute_keys=("band_tricep_pushdown", "rope_tricep_pushdown"),
+        substitute_keys=("rope_tricep_pushdown", "band_tricep_pushdown"),
         estimated_minutes_per_set=1.8, weight_increment_kg=1.0,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="bench_tricep_dip", name="Supported Bench Tricep Dip",
@@ -239,6 +270,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Keep hips close to bench edge", "Lower only until elbows reach 90 degrees", "Bend knees to reduce load"),
         substitute_keys=("rope_tricep_pushdown", "band_tricep_pushdown"),
         estimated_minutes_per_set=1.8, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="close_grip_push_up", name="Close-Grip Push-Up",
@@ -250,6 +282,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Hands just inside shoulder width", "Slide elbows back close to torso", "Keep core tight"),
         substitute_keys=("incline_push_up", "band_tricep_pushdown"),
         estimated_minutes_per_set=1.8, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="band_tricep_pushdown", name="Resistance Band Tricep Pushdown",
@@ -259,8 +292,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("elbow",), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Loop band over a high anchor", "Keep elbows pinned at sides — neutral shoulder position", "Lock out gently and hold 1 second"),
-        substitute_keys=("rope_tricep_pushdown",),
+        substitute_keys=(),
         estimated_minutes_per_set=1.6, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=1,
     ),
 
     # ── BACK (horizontal_row + vertical_pull + rear_delt_pull) ──
@@ -272,8 +306,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("lower_back", "wrist", "shoulder"), difficulty="intermediate",
         base_sets=3, reps_min=6, reps_max=10, rest_seconds=120, target_rir=2.0,
         form_cues=("Hinge hips back keeping spine neutral", "Pull bar toward lower ribs", "Avoid jerking torso upright"),
-        substitute_keys=("chest_supported_db_row", "seated_cable_row", "one_arm_db_row"),
+        substitute_keys=("chest_supported_db_row", "seated_cable_row", "band_row"),
         estimated_minutes_per_set=2.8, weight_increment_kg=2.5,
+        complexity_tier=5,
     ),
     ExerciseConfig(
         key="one_arm_db_row", name="One-Arm Dumbbell Row",
@@ -283,8 +318,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("lower_back", "wrist", "shoulder"), difficulty="beginner",
         base_sets=3, reps_min=8, reps_max=12, rest_seconds=75, target_rir=2.5,
         form_cues=("Support torso firmly with non-working hand", "Pull elbow back toward hip", "Control the lowering stretch"),
-        substitute_keys=("chest_supported_db_row", "seated_cable_row", "band_row"),
+        substitute_keys=("chest_supported_db_row", "band_row"),
         estimated_minutes_per_set=2.6, weight_increment_kg=2.0,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="lat_pulldown", name="Lat Pulldown",
@@ -294,8 +330,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist", "elbow"), difficulty="beginner",
         base_sets=3, reps_min=8, reps_max=12, rest_seconds=90, target_rir=2.0,
         form_cues=("Sit tall with slight chest lift", "Pull bar to upper chest", "Squeeze shoulder blades down, no leaning way back"),
-        substitute_keys=("straight_arm_pulldown", "band_lat_pulldown"),
+        substitute_keys=("band_lat_pulldown", "band_row"),
         estimated_minutes_per_set=2.2, weight_increment_kg=2.5,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="pull_up", name="Pull-Up / Assisted Pull-Up",
@@ -307,6 +344,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Start from a controlled dead hang", "Lead chest toward bar", "Use band assistance rather than swinging"),
         substitute_keys=("lat_pulldown", "inverted_row", "band_lat_pulldown"),
         estimated_minutes_per_set=2.5, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=5,
     ),
     ExerciseConfig(
         key="inverted_row", name="Inverted Body Row",
@@ -318,6 +356,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Keep body straight under a secure low bar", "Pull chest to bar", "Bend knees to reduce load"),
         substitute_keys=("band_row", "chest_supported_db_row"),
         estimated_minutes_per_set=2.0, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="seated_cable_row", name="Seated Cable Row",
@@ -329,6 +368,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Sit upright with proud chest", "Pull handle to lower sternum", "Pause 1 second squeezing mid-back"),
         substitute_keys=("chest_supported_db_row", "band_row"),
         estimated_minutes_per_set=2.0, weight_increment_kg=2.5,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="chest_supported_db_row", name="Chest-Supported Dumbbell Row",
@@ -338,8 +378,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist"), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=12, rest_seconds=75, target_rir=2.0,
         form_cues=("Keep chest pressed against incline bench", "Row dumbbells smoothly to ribs", "Lower-back-friendly mid-back builder"),
-        substitute_keys=("seated_cable_row", "band_row"),
+        substitute_keys=("band_row",),
         estimated_minutes_per_set=2.2, weight_increment_kg=2.0,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="face_pull", name="Cable Face Pull",
@@ -349,8 +390,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder",), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Set rope at upper chest to eye level", "Pull ends beside ears while externally rotating hands", "Control return slowly"),
-        substitute_keys=("band_pull_apart", "rear_delt_fly"),
+        substitute_keys=("band_pull_apart", "wall_slides"),
         estimated_minutes_per_set=1.7, weight_increment_kg=2.5,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="straight_arm_pulldown", name="Straight-Arm Cable Pulldown",
@@ -360,8 +402,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist"), difficulty="beginner",
         base_sets=2, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Hinge slightly with soft elbow bend", "Sweep bar down to thighs using lats", "Don't turn it into a triceps press"),
-        substitute_keys=("band_lat_pulldown", "lat_pulldown"),
+        substitute_keys=("band_lat_pulldown", "band_row"),
         estimated_minutes_per_set=1.8, weight_increment_kg=2.5,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="band_row", name="Seated Resistance Band Row",
@@ -371,8 +414,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist"), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.5,
         form_cues=("Anchor band at chest height", "Pull elbows back squeezing mid-back", "Sit tall with relaxed neck"),
-        substitute_keys=("band_pull_apart",),
+        substitute_keys=(),
         estimated_minutes_per_set=1.7, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="band_lat_pulldown", name="Resistance Band Lat Pulldown",
@@ -384,6 +428,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Anchor band overhead safely", "Drive elbows down beside ribs", "Pause 1 second at bottom"),
         substitute_keys=("band_row",),
         estimated_minutes_per_set=1.7, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="band_pull_apart", name="Resistance Band Pull-Apart",
@@ -393,8 +438,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder",), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=20, rest_seconds=45, target_rir=2.0,
         form_cues=("Arms straight at chest height", "Squeeze shoulder blades back together", "Keep neck relaxed"),
-        substitute_keys=("prone_y_t_raise",),
+        substitute_keys=("wall_slides",),
         estimated_minutes_per_set=1.5, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="prone_y_t_raise", name="Prone Floor T-Y Raise",
@@ -406,6 +452,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Lie face down with forehead rested", "Lift thumbs up gently focusing between shoulder blades", "Pause 1 second at top"),
         substitute_keys=("wall_slides",),
         estimated_minutes_per_set=1.7, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=3,
     ),
 
     # ── BICEPS (standard curl + neutral hammer curl) ──
@@ -417,8 +464,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("elbow", "wrist"), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=12, rest_seconds=60, target_rir=2.0,
         form_cues=("Keep elbows tucked beside ribs", "Rotate palms upward as you curl", "Lower over a full 2 seconds"),
-        substitute_keys=("hammer_curl", "cable_bicep_curl", "band_bicep_curl"),
+        substitute_keys=("hammer_curl", "band_bicep_curl"),
         estimated_minutes_per_set=1.9, weight_increment_kg=1.0,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="hammer_curl", name="Dumbbell Hammer Curl",
@@ -428,8 +476,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("elbow",), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=14, rest_seconds=60, target_rir=2.0,
         form_cues=("Palms face inward throughout (neutral wrist)", "Avoid leaning back to swing", "Lower smoothly"),
-        substitute_keys=("cable_bicep_curl", "band_bicep_curl"),
+        substitute_keys=("band_bicep_curl",),
         estimated_minutes_per_set=1.8, weight_increment_kg=1.0,
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="cable_bicep_curl", name="Cable Bicep Curl",
@@ -441,6 +490,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Keep elbows still at sides", "Maintain constant tension on lowering", "Stand tall without swinging hips"),
         substitute_keys=("hammer_curl", "band_bicep_curl"),
         estimated_minutes_per_set=1.8, weight_increment_kg=2.5,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="incline_db_curl", name="Incline Dumbbell Curl",
@@ -450,8 +500,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "elbow", "wrist"), difficulty="intermediate",
         base_sets=3, reps_min=10, reps_max=12, rest_seconds=60, target_rir=2.0,
         form_cues=("Set bench to ~45 degrees", "Let arms hang cleanly under shoulders", "Curl without pulling elbows forward"),
-        substitute_keys=("hammer_curl", "db_bicep_curl"),
+        substitute_keys=("hammer_curl", "db_bicep_curl", "band_bicep_curl"),
         estimated_minutes_per_set=2.0, weight_increment_kg=1.0,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="band_bicep_curl", name="Resistance Band Curl",
@@ -461,8 +512,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("elbow", "wrist"), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Stand firmly on center of band", "Keep elbows pinned near torso", "Pause 1 second at top"),
-        substitute_keys=("hammer_curl",),
+        substitute_keys=(),
         estimated_minutes_per_set=1.6, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=1,
     ),
 
     # ── LEGS (knee_dominant + hip_hinge + knee_flexion + glute_bridge + calves) ──
@@ -474,8 +526,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("lower_back", "knee", "shoulder", "wrist"), difficulty="intermediate",
         base_sets=3, reps_min=6, reps_max=10, rest_seconds=120, target_rir=2.0,
         form_cues=("Brace core before descending", "Track knees smoothly in line with toes", "Squat to comfortable pain-free depth"),
-        substitute_keys=("goblet_squat", "leg_press", "bodyweight_squat"),
+        substitute_keys=("leg_press", "goblet_squat", "bodyweight_squat"),
         estimated_minutes_per_set=3.2, weight_increment_kg=2.5,
+        complexity_tier=5,
     ),
     ExerciseConfig(
         key="goblet_squat", name="Dumbbell / Kettlebell Goblet Squat",
@@ -485,8 +538,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("knee", "wrist"), difficulty="beginner",
         base_sets=3, reps_min=8, reps_max=12, rest_seconds=90, target_rir=2.5,
         form_cues=("Hold weight tight at chest", "Keep torso tall and elbows inside knees", "Drive up through mid-foot"),
-        substitute_keys=("bodyweight_squat", "leg_press", "glute_bridge"),
+        substitute_keys=("leg_press", "bodyweight_squat", "glute_bridge"),
         estimated_minutes_per_set=2.4, weight_increment_kg=2.0,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="bodyweight_squat", name="Tempo Bodyweight Squat",
@@ -498,6 +552,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Use a 3-second lowering tempo", "Keep heels down and chest proud", "Only descend to pain-free range"),
         substitute_keys=("glute_bridge",),
         estimated_minutes_per_set=2.0, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="romanian_deadlift", name="Romanian Deadlift (DB/Barbell)",
@@ -507,8 +562,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("lower_back", "wrist"), difficulty="beginner",
         base_sets=3, reps_min=8, reps_max=12, rest_seconds=90, target_rir=2.5,
         form_cues=("Hinge hips straight backward with soft knees", "Keep weights shaving thighs/shins", "Stop when hamstrings stretch with flat back"),
-        substitute_keys=("db_hip_thrust", "leg_curl_machine", "glute_bridge"),
+        substitute_keys=("leg_curl_machine", "glute_bridge"),
         estimated_minutes_per_set=2.5, weight_increment_kg=2.5,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="leg_press", name="Leg Press Machine",
@@ -518,8 +574,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("knee", "lower_back"), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=12, rest_seconds=90, target_rir=2.0,
         form_cues=("Keep lower back flush against backrest", "Avoid locking knees hard at top", "Control lowering to comfortable depth"),
-        substitute_keys=("goblet_squat", "bodyweight_squat", "glute_bridge"),
+        substitute_keys=("bodyweight_squat", "glute_bridge"),
         estimated_minutes_per_set=2.5, weight_increment_kg=5.0,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="leg_curl_machine", name="Seated / Lying Leg Curl",
@@ -529,8 +586,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=(), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=14, rest_seconds=75, target_rir=2.0,
         form_cues=("Keep hips flat on the pad", "Curl smoothly and control the stretch return", "Low impact on knees and lower back"),
-        substitute_keys=("hamstring_walkout", "glute_bridge"),
+        substitute_keys=("glute_bridge",),
         estimated_minutes_per_set=2.0, weight_increment_kg=2.5,
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="db_hip_thrust", name="Dumbbell Hip Thrust",
@@ -540,8 +598,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("lower_back", "hip"), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=12, rest_seconds=90, target_rir=2.0,
         form_cues=("Upper back rests across bench edge", "Tuck chin lightly and drive hips upward", "Knee-friendly hip-dominant lift"),
-        substitute_keys=("glute_bridge", "single_leg_glute_bridge"),
+        substitute_keys=("glute_bridge",),
         estimated_minutes_per_set=2.3, weight_increment_kg=2.5,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="glute_bridge", name="Glute Bridge (Floor)",
@@ -551,8 +610,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("hip",), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Drive through heels without overarching lower back", "Pause 2 seconds squeezing glutes at top", "Knee-friendly posterior-chain builder"),
-        substitute_keys=("hamstring_walkout",),
+        substitute_keys=(),
         estimated_minutes_per_set=1.8, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=1,
     ),
     ExerciseConfig(
         key="single_leg_glute_bridge", name="Single-Leg Glute Bridge",
@@ -564,6 +624,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Keep pelvis level without tilting", "Drive through planted heel", "Hold 1 second at top each rep"),
         substitute_keys=("glute_bridge",),
         estimated_minutes_per_set=2.2, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="reverse_lunge", name="Reverse Lunges",
@@ -573,8 +634,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("knee", "ankle", "hip"), difficulty="beginner",
         base_sets=3, reps_min=8, reps_max=12, rest_seconds=75, target_rir=2.5,
         form_cues=("Step straight back gently", "Keep front shin mostly vertical", "Hold a wall or chair lightly for balance if needed"),
-        substitute_keys=("single_leg_glute_bridge", "glute_bridge"),
+        substitute_keys=("bodyweight_squat", "glute_bridge"),
         estimated_minutes_per_set=2.4, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="hamstring_walkout", name="Bridge Hamstring Walkouts",
@@ -586,6 +648,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Hold a low bridge position", "Walk heels out in tiny controlled steps", "Keep hips off the floor"),
         substitute_keys=("glute_bridge",),
         estimated_minutes_per_set=2.0, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="standing_calf_raise", name="Standing Calf Raise",
@@ -595,8 +658,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("ankle",), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=45, target_rir=2.0,
         form_cues=("Rise straight onto balls of feet", "Pause 1 second at top", "Lower smoothly for a full stretch"),
-        substitute_keys=("glute_bridge",),
+        substitute_keys=(),
         estimated_minutes_per_set=1.6, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=1,
     ),
 
     # ── SHOULDERS ──
@@ -608,8 +672,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "lower_back", "wrist", "neck"), difficulty="intermediate",
         base_sets=3, reps_min=6, reps_max=10, rest_seconds=120, target_rir=2.0,
         form_cues=("Squeeze glutes and brace abs tight", "Press straight upward, tucking head slightly through at top", "Never lean far back"),
-        substitute_keys=("seated_db_ohp", "db_lateral_raise"),
+        substitute_keys=("seated_db_ohp", "db_lateral_raise", "band_lateral_raise"),
         estimated_minutes_per_set=2.8, weight_increment_kg=2.5,
+        complexity_tier=5,
     ),
     ExerciseConfig(
         key="seated_db_ohp", name="Seated Dumbbell Shoulder Press",
@@ -619,8 +684,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist", "neck"), difficulty="beginner",
         base_sets=3, reps_min=8, reps_max=12, rest_seconds=90, target_rir=2.5,
         form_cues=("Keep elbows slightly forward (~30 degrees)", "Press overhead without arching lower back", "Lower smoothly to ear level"),
-        substitute_keys=("db_lateral_raise", "cable_lateral_raise"),
+        substitute_keys=("db_lateral_raise", "band_lateral_raise", "wall_slides"),
         estimated_minutes_per_set=2.4, weight_increment_kg=1.0,
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="pike_push_up", name="Pike Push-Up",
@@ -630,8 +696,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist", "elbow", "neck"), difficulty="intermediate",
         base_sets=3, reps_min=6, reps_max=10, rest_seconds=90, target_rir=2.5,
         form_cues=("Form an inverted V shape with hips high", "Lower crown of head slightly forward of hands", "Push back smoothly"),
-        substitute_keys=("wall_slides", "incline_push_up"),
+        substitute_keys=("incline_push_up", "wall_slides"),
         estimated_minutes_per_set=2.0, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=4,
     ),
     ExerciseConfig(
         key="cable_lateral_raise", name="Cable Lateral Raise",
@@ -641,8 +708,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder",), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Hold pole lightly for stability", "Sweep arm out to shoulder height", "Lower smoothly keeping tension"),
-        substitute_keys=("db_lateral_raise", "band_lateral_raise"),
+        substitute_keys=("band_lateral_raise", "wall_slides"),
         estimated_minutes_per_set=1.8, weight_increment_kg=1.25,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="db_lateral_raise", name="Dumbbell Lateral Raise",
@@ -652,8 +720,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder",), difficulty="beginner",
         base_sets=3, reps_min=12, reps_max=15, rest_seconds=60, target_rir=2.0,
         form_cues=("Raise arms slightly forward in scapular plane", "Stop near shoulder height", "Avoid shrugging traps upward"),
-        substitute_keys=("cable_lateral_raise", "band_lateral_raise"),
+        substitute_keys=("band_lateral_raise", "wall_slides"),
         estimated_minutes_per_set=1.7, weight_increment_kg=1.0,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="band_lateral_raise", name="Resistance Band Lateral Raise",
@@ -665,6 +734,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Keep shoulders relaxed down", "Raise smoothly to shoulder height", "Pause briefly at top"),
         substitute_keys=("wall_slides",),
         estimated_minutes_per_set=1.6, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="rear_delt_fly", name="Rear Delt Dumbbell Fly",
@@ -676,6 +746,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Hinge comfortably or sit bent over thighs", "Lead with backs of hands", "Upper-back balance move"),
         substitute_keys=("band_pull_apart", "wall_slides"),
         estimated_minutes_per_set=1.8, weight_increment_kg=1.0,
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="wall_slides", name="Scapular Wall Slides",
@@ -687,6 +758,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Stand with back and lower ribs gently near wall", "Slide forearms upward pain-free", "Keep shoulders down away from ears"),
         substitute_keys=(),
         estimated_minutes_per_set=1.6, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=1,
     ),
 
     # ── CORE ──
@@ -698,8 +770,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=(), difficulty="beginner",
         base_sets=3, reps_min=8, reps_max=12, rest_seconds=45, target_rir=2.0,
         form_cues=("Keep lower back gently pressed to floor", "Move opposite arm and leg slowly (skip arm reach if shoulder bothers you)", "Exhale as limbs extend"),
-        substitute_keys=("hollow_body_hold",),
+        substitute_keys=(),
         estimated_minutes_per_set=1.8, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=1,
     ),
     ExerciseConfig(
         key="pallof_press", name="Cable / Band Pallof Press",
@@ -709,8 +782,9 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "wrist"), difficulty="beginner",
         base_sets=3, reps_min=10, reps_max=12, rest_seconds=45, target_rir=2.0,
         form_cues=("Stand sideways to anchor", "Press handle straight out resisting rotation", "Pause 2 seconds extended"),
-        substitute_keys=("dead_bug", "side_plank"),
+        substitute_keys=("dead_bug",),
         estimated_minutes_per_set=1.9, weight_increment_kg=1.25,
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="plank_hold", name="Forearm Plank",
@@ -722,6 +796,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Elbows directly beneath shoulders", "Squeeze glutes and keep hips level", "Reps denote seconds held"),
         substitute_keys=("dead_bug",),
         estimated_minutes_per_set=1.6, weight_increment_kg=0.0, progression_type="duration",
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="bird_dog", name="Bird Dog Hold",
@@ -733,6 +808,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Extend opposite arm and leg smoothly", "Avoid rotating hips", "Pause 2 seconds at top each side"),
         substitute_keys=("dead_bug",),
         estimated_minutes_per_set=1.8, weight_increment_kg=0.0, progression_type="reps_only",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="side_plank", name="Side Plank (Each Side)",
@@ -744,6 +820,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Stack hips and keep neck neutral", "Reps denote seconds per side", "Bend knees to shorten lever"),
         substitute_keys=("dead_bug",),
         estimated_minutes_per_set=2.0, weight_increment_kg=0.0, progression_type="duration",
+        complexity_tier=3,
     ),
     ExerciseConfig(
         key="hollow_body_hold", name="Hollow Body Hold (Tucked)",
@@ -755,6 +832,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         form_cues=("Press low back firmly into mat", "Keep knees tucked as needed", "Stop if lower back arches"),
         substitute_keys=("dead_bug",),
         estimated_minutes_per_set=1.7, weight_increment_kg=0.0, progression_type="duration",
+        complexity_tier=4,
     ),
 
     # ── CARDIO & MOBILITY ──
@@ -766,9 +844,10 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=(), difficulty="beginner",
         base_sets=1, reps_min=15, reps_max=25, rest_seconds=0, target_rir=3.0,
         form_cues=("Maintain conversational pace (can speak full sentences)", "Reps denote minutes", "Keep posture upright"),
-        substitute_keys=("stationary_bike_zone2",),
+        substitute_keys=(),
         estimated_minutes_per_set=18.0, weight_increment_kg=0.0, progression_type="duration",
         effort_note="Easy Zone-2 pace (~RPE 4–5/10)",
+        complexity_tier=1,
     ),
     ExerciseConfig(
         key="stationary_bike_zone2", name="Stationary Bike Easy Aerobic Spin",
@@ -778,9 +857,10 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=(), difficulty="beginner",
         base_sets=1, reps_min=15, reps_max=25, rest_seconds=0, target_rir=3.0,
         form_cues=("Smooth cadence 75–90 RPM", "Knee-friendly low-impact cardio", "Reps denote minutes"),
-        substitute_keys=("brisk_incline_walk",),
+        substitute_keys=(),
         estimated_minutes_per_set=18.0, weight_increment_kg=0.0, progression_type="duration",
         effort_note="Conversational pace (~RPE 4–5/10)",
+        complexity_tier=1,
     ),
     ExerciseConfig(
         key="low_impact_cardio_circuit", name="Low-Impact Bodyweight Conditioning Circuit",
@@ -793,6 +873,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         substitute_keys=("brisk_incline_walk", "stationary_bike_zone2"),
         estimated_minutes_per_set=4.0, weight_increment_kg=0.0, progression_type="duration",
         effort_note="Moderate effort (~RPE 5–6/10)",
+        complexity_tier=2,
     ),
     ExerciseConfig(
         key="thoracic_mobility_flow", name="Thoracic Spine & Shoulder Mobility Flow",
@@ -802,9 +883,10 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("shoulder", "neck"), difficulty="beginner",
         base_sets=2, reps_min=8, reps_max=10, rest_seconds=30, target_rir=4.0,
         form_cues=("Perform open-book rotations and cat-cow slowly", "Breathe out into end range", "Never force past discomfort"),
-        substitute_keys=("hip_mobility_90_90",),
+        substitute_keys=(),
         estimated_minutes_per_set=3.0, weight_increment_kg=0.0, progression_type="reps_only",
         effort_note="Relaxed recovery effort",
+        complexity_tier=1,
     ),
     ExerciseConfig(
         key="hip_mobility_90_90", name="90/90 Hip & Hamstring Mobility Flow",
@@ -817,6 +899,7 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         substitute_keys=(),
         estimated_minutes_per_set=3.0, weight_increment_kg=0.0, progression_type="reps_only",
         effort_note="Relaxed recovery effort",
+        complexity_tier=1,
     ),
     ExerciseConfig(
         key="ankle_wrist_mobility", name="Gentle Joint Mobility Reset (Neck/Wrists/Ankles)",
@@ -826,9 +909,10 @@ EXERCISE_LIBRARY: tuple[ExerciseConfig, ...] = (
         contraindications=("neck", "wrist", "ankle"), difficulty="beginner",
         base_sets=2, reps_min=8, reps_max=10, rest_seconds=20, target_rir=4.0,
         form_cues=("Slow controlled circles — 8 reps each direction", "Relax shoulders and jaw"),
-        substitute_keys=("hip_mobility_90_90",),
+        substitute_keys=(),
         estimated_minutes_per_set=2.5, weight_increment_kg=0.0, progression_type="reps_only",
         effort_note="Easy recovery effort",
+        complexity_tier=1,
     ),
 )
 

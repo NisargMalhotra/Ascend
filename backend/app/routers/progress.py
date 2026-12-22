@@ -22,7 +22,8 @@ from app.schemas.progression import (
     TimelineEvent,
     XPHistoryPoint,
 )
-from app.services.timezone_utils import user_local_today
+from app.services.timezone_utils import user_local_today, utc_naive_to_local_date
+from app.services.xp_ledger_service import get_local_xp_history
 
 router = APIRouter(prefix="/progress", tags=["progress"])
 
@@ -45,34 +46,11 @@ async def xp_history(
     db: Annotated[AsyncSession, Depends(get_db)],
     days: int = Query(30, ge=7, le=365),
 ) -> list[XPHistoryPoint]:
-    """XP earned per day for the last N days in user's local timezone."""
-    today = await _local_today(db, user.id)
-    start_date = today - timedelta(days=days)
-
-    result = await db.execute(
-        select(
-            Activity.activity_date,
-            func.sum(Activity.total_xp_earned).label("xp"),
-        )
-        .where(
-            and_(
-                Activity.user_id == user.id,
-                Activity.activity_date >= start_date,
-            )
-        )
-        .group_by(Activity.activity_date)
-        .order_by(Activity.activity_date)
-    )
-    rows = result.all()
-
-    xp_by_date = {row[0]: row[1] for row in rows}
-    points: list[XPHistoryPoint] = []
-    current = start_date
-    while current <= today:
-        points.append(XPHistoryPoint(date=current, xp=xp_by_date.get(current, 0)))
-        current += timedelta(days=1)
-
-    return points
+    """XP earned per day for the last N days from xp_ledger in user's local timezone."""
+    res = await db.execute(select(UserProfile.timezone).where(UserProfile.user_id == user.id))
+    tz_name = res.scalar_one_or_none() or "UTC"
+    history = await get_local_xp_history(db, user.id, tz_name, days=days)
+    return [XPHistoryPoint(date=d, xp=xp) for d, xp in history]
 
 
 @router.get("/category-breakdown", response_model=list[CategoryBreakdown])
@@ -217,7 +195,9 @@ async def timeline(
     limit: int = Query(20, ge=1, le=100),
 ) -> list[TimelineEvent]:
     """Major milestones — level-ups, achievements, quest completions."""
-    today = await _local_today(db, user.id)
+    tz_res = await db.execute(select(UserProfile.timezone).where(UserProfile.user_id == user.id))
+    tz_name = tz_res.scalar_one_or_none() or "UTC"
+    today = user_local_today(tz_name)
     result = await db.execute(
         select(XPLedger)
         .where(
@@ -240,7 +220,7 @@ async def timeline(
             TimelineEvent(
                 event_type=event_type,
                 description=entry.description,
-                date=entry.created_at.date() if entry.created_at else today,
+                date=utc_naive_to_local_date(entry.created_at, tz_name) if entry.created_at else today,
                 xp=entry.xp_amount,
             )
         )

@@ -299,3 +299,59 @@ async def test_logged_exercise_sets_drive_next_monday_progression() -> None:
     finally:
         await db.close()
         await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_today_xp_single_definition_timezone_and_xp_breakdown() -> None:
+    from datetime import datetime
+    from app.services.xp_ledger_service import get_local_day_xp, get_local_xp_history
+
+    db, engine = await _make_session()
+    try:
+        user, profile = await _seed_user(
+            db,
+            "ledger@test.dev",
+            hobbies=[{"key": "drawing", "label": "Drawing", "is_custom": False, "current_level": "beginner", "goal": ""}],
+            subjects=[{"key": "dsa", "label": "DSA", "is_custom": False, "current_level": "intermediate", "goal": ""}],
+        )
+        # 2026-12-22 19:00 UTC == 2026-12-23 00:30 IST (belongs to Dec 23 in Asia/Kolkata!)
+        db.add_all([
+            XPLedger(user_id=user.id, source_type="activity", source_id="a1", xp_amount=200, description="act", created_at=datetime(2026, 12, 22, 19, 0, 0)),
+            XPLedger(user_id=user.id, source_type="quest_bonus", source_id="q1", xp_amount=120, description="quest", created_at=datetime(2026, 12, 22, 20, 0, 0)),
+            XPLedger(user_id=user.id, source_type="daily_completion", source_id="2026-12-23", xp_amount=200, description="daily", created_at=datetime(2026, 12, 22, 21, 0, 0)),
+            XPLedger(user_id=user.id, source_type="achievement", source_id="ach1", xp_amount=500, description="ach", created_at=datetime(2026, 12, 22, 22, 0, 0)),
+            # Previous local day (2026-12-22 18:00 UTC == 2026-12-22 23:30 IST)
+            XPLedger(user_id=user.id, source_type="activity", source_id="a0", xp_amount=75, description="prev", created_at=datetime(2026, 12, 22, 18, 0, 0)),
+        ])
+        dec23 = date(2026, 12, 23)
+        today_xp = await get_local_day_xp(db, user.id, "Asia/Kolkata", local_date=dec23)
+        assert today_xp == 1020  # 200 + 120 + 200 + 500, excludes 75 from Dec 22 IST
+
+        # Same rows in UTC split across Dec 22 (not Dec 23)
+        utc_dec23 = await get_local_day_xp(db, user.id, "UTC", local_date=dec23)
+        assert utc_dec23 == 0
+
+        # History endpoint helper agrees identically for Dec 23 IST
+        hist = await get_local_xp_history(db, user.id, "Asia/Kolkata", days=7, local_today=dec23)
+        hist_map = dict(hist)
+        assert hist_map[dec23] == 1020
+        assert hist_map[date(2026, 12, 22)] == 75
+
+        # Quest XP breakdown includes activity + quest bonus (not just bonus)
+        quests, _ = await quest_service.ensure_today_quests(db, user, profile, dec23)
+        gym_q = next(q for q in quests if q.section == "GYM")
+        bd = quest_service.compute_quest_xp_breakdown(user, gym_q)
+        assert bd["estimated_activity_xp"] > 0
+        assert bd["quest_bonus_xp"] == gym_q.payload["xp_reward"]
+        assert bd["estimated_total_xp"] == bd["estimated_activity_xp"] + bd["quest_bonus_xp"]
+
+        # Frontier breakdown sums milestones + completion bonus
+        fq = await quest_service.accept_frontier_quest(db, user, profile, "frontier_rust_cli", dec23)
+        fbd = quest_service.compute_quest_xp_breakdown(user, fq)
+        assert fbd["estimated_activity_xp"] == 0
+        assert fbd["milestone_xp_total"] == 850
+        assert fbd["completion_bonus_xp"] == 450
+        assert fbd["estimated_total_xp"] == 1300
+    finally:
+        await db.close()
+        await engine.dispose()

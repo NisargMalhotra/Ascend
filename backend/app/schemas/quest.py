@@ -52,6 +52,14 @@ class UserQuestResponse(BaseModel):
     completed_exercises: list[str] | None = None
     linked_activity_id: str | None = None
     template: QuestTemplateResponse | None = None
+    # Server-calculated real XP breakdown (never guessed on the frontend)
+    estimated_activity_xp: int = 0
+    quest_bonus_xp: int = 0
+    estimated_total_xp: int = 0
+    milestone_xp_total: int = 0
+    completion_bonus_xp: int = 0
+    activity_xp_earned: int = 0
+    total_xp_earned: int = 0
 
 
 class AcceptQuestRequest(BaseModel):
@@ -89,7 +97,10 @@ class QuestCompleteResponse(BaseModel):
     xp_delta: int
     activity_xp_delta: int
     quest_bonus_delta: int
+    quest_total_xp: int = 0
     daily_bonus_xp: int
+    achievements_xp: int = 0
+    total_xp_gained: int = 0
     new_total_xp: int
     new_level: int
     new_rank: str
@@ -113,6 +124,8 @@ class FrontierTemplateResponse(BaseModel):
     topic_tag: str
     duration_days: int
     xp_reward: int
+    milestone_xp_total: int = 0
+    total_xp: int = 0
     attribute_reward: dict[str, int]
     milestones: list[FrontierMilestoneResponse]
 

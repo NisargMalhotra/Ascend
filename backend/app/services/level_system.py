@@ -10,6 +10,7 @@ import math
 from dataclasses import dataclass
 
 from app.game_config import (
+    EARLY_PROMOTION_MIN_LEVEL,
     LEVEL_CURVE_BASE,
     LEVEL_CURVE_EXPONENT,
     RANK_THRESHOLDS,
@@ -133,7 +134,8 @@ def determine_rank(
     promoted = False
 
     if (
-        strong_count >= STRONG_ATTRIBUTES_FOR_PROMOTION
+        level >= EARLY_PROMOTION_MIN_LEVEL
+        and strong_count >= STRONG_ATTRIBUTES_FOR_PROMOTION
         and rank_index + 1 < len(RANK_THRESHOLDS)
     ):
         promoted = True

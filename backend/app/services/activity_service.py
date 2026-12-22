@@ -57,6 +57,9 @@ class ActivityResult:
     achievements_earned: list[AchievementDef]
     quests_completed: list[str]
     daily_bonus_xp: int
+    quest_bonus_xp: int = 0
+    achievements_xp: int = 0
+    total_xp_gained: int = 0
     linked_quest_id: str | None = None
 
 
@@ -314,10 +317,12 @@ async def log_activity(
 
     # 7. Complete linked quest once (or update legacy template quests)
     completed_titles: list[str] = []
+    quest_bonus_xp = 0
     if target_quest is not None:
         bonus_xp = await quest_service.mark_linked_quest_complete(
             db, user, target_quest, activity, today=today
         )
+        quest_bonus_xp = max(0, bonus_xp)
         if bonus_xp >= 0 and target_quest.completed:
             title = (
                 (target_quest.payload or {}).get("title")
@@ -330,6 +335,7 @@ async def log_activity(
         )
         for q in completed_quests:
             user.total_xp += q.xp_earned
+            quest_bonus_xp += int(q.xp_earned or 0)
             if q.template and q.template.attribute_reward:
                 attrs = dict(user.attributes)
                 for attr_name, gain in q.template.attribute_reward.items():
@@ -348,10 +354,15 @@ async def log_activity(
     user.rank = determine_rank(user.level, user.attributes).rank.value
 
     # 8. Check achievements
-    earned = await achievement_service.check_achievements(db, user, today=today)
+    earned = await achievement_service.check_achievements(
+        db, user, today=today, tz_name=tz_name
+    )
     if earned:
         user.level = level_from_xp(user.total_xp)
         user.rank = determine_rank(user.level, user.attributes).rank.value
+
+    achievements_xp = sum(int(a.xp_reward or 0) for a in earned)
+    total_xp_gained = xp_result.total_xp + quest_bonus_xp + daily_bonus + achievements_xp
 
     return ActivityResult(
         activity=activity,
@@ -366,6 +377,9 @@ async def log_activity(
         achievements_earned=earned,
         quests_completed=completed_titles,
         daily_bonus_xp=daily_bonus,
+        quest_bonus_xp=quest_bonus_xp,
+        achievements_xp=achievements_xp,
+        total_xp_gained=total_xp_gained,
         linked_quest_id=target_quest.id if target_quest else None,
     )
 

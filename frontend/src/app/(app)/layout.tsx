@@ -36,7 +36,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-gray-950">
       <Nav />
-      <main className="ml-16 md:ml-56 p-4 md:p-8">{children}</main>
+      <main className="pb-24 md:pb-8 md:ml-56 px-3.5 py-4 md:p-8">{children}</main>
     </div>
   );
 }

@@ -35,6 +35,30 @@ from app.services.timezone_utils import user_local_today, weekday_key
 router = APIRouter(prefix="/quests", tags=["quests"])
 
 
+async def _serialize_quests(
+    db: AsyncSession,
+    user: User,
+    quests: list,
+) -> list[UserQuestResponse]:
+    act_xp_map = await quest_service.load_linked_activity_xp_map(db, quests)
+    items: list[UserQuestResponse] = []
+    for q in quests:
+        resp = UserQuestResponse.model_validate(q)
+        bd = quest_service.compute_quest_xp_breakdown(
+            user, q, linked_activity_xp=act_xp_map.get(q.linked_activity_id or "", 0)
+        )
+        items.append(resp.model_copy(update=bd))
+    return items
+
+
+async def _serialize_quest(
+    db: AsyncSession,
+    user: User,
+    quest,
+) -> UserQuestResponse:
+    return (await _serialize_quests(db, user, [quest]))[0]
+
+
 async def _require_profile(db: AsyncSession, user_id: str) -> UserProfile:
     res = await db.execute(select(UserProfile).where(UserProfile.user_id == user_id))
     profile = res.scalar_one_or_none()
@@ -85,7 +109,7 @@ async def get_today_quests(
         timezone=profile.timezone,
         weekday=day_key,
         is_rest_day=is_rest,
-        quests=[UserQuestResponse.model_validate(q) for q in filtered],
+        quests=await _serialize_quests(db, user, filtered),
         time_budget=TimeBudgetResponse(
             daily_time_minutes=budget.daily_time_minutes,
             allocated=budget.allocated,
@@ -125,13 +149,18 @@ async def complete_quest(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
+    ach_xp = sum(int(a.xp_reward or 0) for a in outcome.achievements_earned)
+    quest_total = outcome.activity_xp_delta + outcome.quest_bonus_delta
     return QuestCompleteResponse(
-        quest=UserQuestResponse.model_validate(outcome.quest),
+        quest=await _serialize_quest(db, user, outcome.quest),
         already_completed=outcome.already_completed,
         xp_delta=outcome.xp_delta,
         activity_xp_delta=outcome.activity_xp_delta,
         quest_bonus_delta=outcome.quest_bonus_delta,
+        quest_total_xp=quest_total,
         daily_bonus_xp=outcome.daily_bonus_xp,
+        achievements_xp=ach_xp,
+        total_xp_gained=quest_total + outcome.daily_bonus_xp + ach_xp,
         new_total_xp=outcome.new_total_xp,
         new_level=outcome.new_level,
         new_rank=outcome.new_rank,
@@ -156,7 +185,7 @@ async def frontier_overview(
     active, eligible = await quest_service.get_frontier_overview(db, user, profile)
     return FrontierOverviewResponse(
         max_active=FRONTIER_MAX_ACTIVE,
-        active=[UserQuestResponse.model_validate(q) for q in active],
+        active=await _serialize_quests(db, user, active),
         available=[
             FrontierTemplateResponse(
                 key=fq.key,
@@ -166,6 +195,8 @@ async def frontier_overview(
                 topic_tag=fq.topic_tag,
                 duration_days=fq.duration_days,
                 xp_reward=fq.xp_reward,
+                milestone_xp_total=sum(m.xp_reward for m in fq.milestones),
+                total_xp=fq.xp_reward + sum(m.xp_reward for m in fq.milestones),
                 attribute_reward=dict(fq.attribute_reward),
                 milestones=[
                     FrontierMilestoneResponse(
@@ -196,7 +227,7 @@ async def accept_frontier(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    return UserQuestResponse.model_validate(quest)
+    return await _serialize_quest(db, user, quest)
 
 
 @router.post(
@@ -218,13 +249,18 @@ async def complete_frontier_milestone(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
+    ach_xp = sum(int(a.xp_reward or 0) for a in outcome.achievements_earned)
+    quest_total = outcome.activity_xp_delta + outcome.quest_bonus_delta
     return QuestCompleteResponse(
-        quest=UserQuestResponse.model_validate(outcome.quest),
+        quest=await _serialize_quest(db, user, outcome.quest),
         already_completed=outcome.already_completed,
         xp_delta=outcome.xp_delta,
         activity_xp_delta=outcome.activity_xp_delta,
         quest_bonus_delta=outcome.quest_bonus_delta,
+        quest_total_xp=quest_total,
         daily_bonus_xp=outcome.daily_bonus_xp,
+        achievements_xp=ach_xp,
+        total_xp_gained=quest_total + outcome.daily_bonus_xp + ach_xp,
         new_total_xp=outcome.new_total_xp,
         new_level=outcome.new_level,
         new_rank=outcome.new_rank,
@@ -254,7 +290,7 @@ async def swap_frontier(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    return UserQuestResponse.model_validate(quest)
+    return await _serialize_quest(db, user, quest)
 
 
 # ── Legacy / Pool endpoints (strictly preference-filtered) ──────────────────
@@ -289,7 +325,7 @@ async def accept_quest(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    return UserQuestResponse.model_validate(user_quest)
+    return await _serialize_quest(db, user, user_quest)
 
 
 @router.get("/active", response_model=list[UserQuestResponse])
@@ -304,4 +340,4 @@ async def get_active_quests(
     quests = await quest_service.get_active_quests(
         db, user.id, quest_type=quest_type, today=today
     )
-    return [UserQuestResponse.model_validate(q) for q in quests]
+    return await _serialize_quests(db, user, quests)

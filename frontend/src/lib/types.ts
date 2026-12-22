@@ -1,5 +1,17 @@
 // Match these exactly to the backend Pydantic schemas
 
+export type QuestSection = "GYM" | "ACADEMICS" | "HOBBIES" | "FRONTIER";
+export type Category = "STUDY" | "FITNESS" | "HOBBY";
+export type Difficulty = "EASY" | "MEDIUM" | "HARD";
+export type Rank = "E" | "D" | "C" | "B" | "A" | "S" | "SS";
+export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
+export type GymGoal =
+  | "strength"
+  | "hypertrophy"
+  | "fat_loss"
+  | "endurance"
+  | "general_fitness";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -35,13 +47,28 @@ export interface PlayerStats {
   timezone: string;
 }
 
+export interface ExerciseSetInput {
+  reps: number;
+  weight_kg?: number | null;
+  rir?: number | null;
+}
+
+export interface ExerciseLogInput {
+  exercise_key: string;
+  exercise_name: string;
+  sets_data: ExerciseSetInput[];
+}
+
 export interface ActivityCreate {
-  category: "STUDY" | "FITNESS" | "HOBBY";
+  category: Category;
   activity_name: string;
   count: number;
   duration_minutes?: number | null;
-  difficulty?: "EASY" | "MEDIUM" | "HARD" | null;
+  difficulty?: Difficulty | null;
   activity_date?: string | null;
+  link_quest_id?: string | null;
+  create_separate?: boolean;
+  exercise_logs?: ExerciseLogInput[] | null;
 }
 
 export interface ActivityPreviewResponse {
@@ -72,6 +99,14 @@ export interface AchievementEarned {
   xp_reward: number;
 }
 
+export interface QuestMatchCandidate {
+  id: string;
+  section: string | null;
+  title: string;
+  estimated_minutes: number | null;
+  xp_reward: number;
+}
+
 export interface ActivityLogResult {
   activity: ActivityResponse;
   new_total_xp: number;
@@ -84,6 +119,11 @@ export interface ActivityLogResult {
   new_attributes: Record<string, number>;
   achievements_earned: AchievementEarned[];
   quests_completed: string[];
+  quest_bonus_xp: number;
+  daily_bonus_xp: number;
+  achievements_xp: number;
+  total_xp_gained: number;
+  linked_quest_id: string | null;
 }
 
 export interface QuestTemplate {
@@ -97,19 +137,178 @@ export interface QuestTemplate {
   xp_reward: number;
   attribute_reward: Record<string, number> | null;
   difficulty_tag: string | null;
+  section?: string | null;
+  topic_tag?: string | null;
+}
+
+export interface GymExercisePayload {
+  key: string;
+  name: string;
+  primary_group: string;
+  muscle_groups: string[];
+  movement_pattern: string;
+  is_main_lift: boolean;
+  sets: number;
+  reps: string;
+  reps_min: number;
+  reps_max: number;
+  rep_unit: string;
+  rest_seconds: number;
+  target_rir: number;
+  suggested_weight_kg: number | null;
+  effort_guidance: string;
+  form_cues: string[];
+  easier_substitute_key: string | null;
+  easier_substitute: string;
+  progression_note: string;
+  estimated_minutes: number;
+}
+
+export interface QuestPayload {
+  title?: string;
+  description?: string;
+  category?: string;
+  difficulty_tag?: string | null;
+  estimated_minutes?: number;
+  xp_reward?: number;
+  activity_name?: string;
+  topic_tag?: string;
+  task?: string;
+  expected_output?: string;
+  done_criteria?: string;
+  subject_or_hobby?: string;
+  subject_or_hobby_label?: string;
+  target_count?: number;
+  // Gym-specific fields
+  is_rest_day?: boolean;
+  limited_safe_options?: boolean;
+  alternative_focus?: boolean;
+  injury_guidance?: string | null;
+  safety_note?: string;
+  budget_note?: string | null;
+  split_key?: string;
+  split_label?: string;
+  weekday?: string;
+  warmup_minutes?: number;
+  cooldown_minutes?: number;
+  warm_up?: string[];
+  cool_down?: string[];
+  exercises?: GymExercisePayload[];
+  // Frontier-specific fields
+  frontier_key?: string;
+  duration_days?: number;
+  attribute_reward?: Record<string, number>;
+}
+
+export interface FrontierMilestoneState {
+  index: number;
+  title: string;
+  expected_output: string;
+  done_criteria: string;
+  xp_reward: number;
+  completed: boolean;
+  completed_at: string | null;
 }
 
 export interface UserQuest {
   id: string;
   quest_type: string;
+  section: string | null;
+  topic_tag: string | null;
+  status: string;
   progress: number;
   target: number;
   completed: boolean;
+  completion_ratio: number;
   xp_earned: number;
+  xp_awarded: boolean;
   assigned_date: string;
   due_date: string;
+  started_at: string | null;
   completed_at: string | null;
-  template: QuestTemplate;
+  payload: QuestPayload | null;
+  milestone_state: FrontierMilestoneState[] | null;
+  completed_exercises: string[] | null;
+  linked_activity_id: string | null;
+  template: QuestTemplate | null;
+  // Server-calculated real XP breakdown
+  estimated_activity_xp: number;
+  quest_bonus_xp: number;
+  estimated_total_xp: number;
+  milestone_xp_total: number;
+  completion_bonus_xp: number;
+  activity_xp_earned: number;
+  total_xp_earned: number;
+}
+
+export interface TimeBudget {
+  daily_time_minutes: number;
+  allocated: Record<string, number>;
+  total_estimated_minutes: number;
+  notes: string[];
+}
+
+export interface TodayQuestsResponse {
+  local_date: string;
+  timezone: string;
+  weekday: string;
+  is_rest_day: boolean;
+  quests: UserQuest[];
+  time_budget: TimeBudget;
+  daily_bonus_xp: number;
+  daily_bonus_earned: boolean;
+}
+
+export interface QuestCompleteRequest {
+  completion_ratio?: number | null;
+  completed_exercises?: string[] | null;
+  sets_data?: ExerciseLogInput[] | null;
+  duration_minutes?: number | null;
+}
+
+export interface QuestCompleteResponse {
+  quest: UserQuest;
+  already_completed: boolean;
+  xp_delta: number;
+  activity_xp_delta: number;
+  quest_bonus_delta: number;
+  quest_total_xp: number;
+  daily_bonus_xp: number;
+  achievements_xp: number;
+  total_xp_gained: number;
+  new_total_xp: number;
+  new_level: number;
+  new_rank: string;
+  level_up: boolean;
+  rank_up: boolean;
+  achievements_earned: AchievementEarned[];
+}
+
+export interface FrontierMilestoneTemplate {
+  title: string;
+  expected_output: string;
+  done_criteria: string;
+  xp_reward: number;
+}
+
+export interface FrontierTemplate {
+  key: string;
+  title: string;
+  description: string;
+  category: string;
+  topic_tag: string;
+  duration_days: number;
+  xp_reward: number;
+  milestone_xp_total: number;
+  total_xp: number;
+  attribute_reward: Record<string, number>;
+  milestones: FrontierMilestoneTemplate[];
+}
+
+export interface FrontierOverviewResponse {
+  max_active: number;
+  active: UserQuest[];
+  available: FrontierTemplate[];
 }
 
 export interface ProgressSummary {
@@ -138,9 +337,40 @@ export interface CategoryBreakdown {
   total_xp: number;
 }
 
-export type Category = "STUDY" | "FITNESS" | "HOBBY";
-export type Difficulty = "EASY" | "MEDIUM" | "HARD";
-export type Rank = "E" | "D" | "C" | "B" | "A" | "S" | "SS";
+export interface TimelineEvent {
+  event_type: string;
+  description: string;
+  date: string;
+  xp: number | null;
+  level: number | null;
+}
+
+export interface ExercisePR {
+  exercise_key: string;
+  exercise_name: string;
+  best_weight_kg: number | null;
+  best_reps: number;
+  last_logged: string;
+  sessions: number;
+}
+
+export interface SectionBreakdownRow {
+  name: string;
+  count: number;
+  minutes: number;
+  xp: number;
+}
+
+export interface SectionProgressResponse {
+  section: string;
+  total_sessions: number;
+  total_minutes: number;
+  total_xp: number;
+  completed_quests: number;
+  recent_topics: string[];
+  exercise_prs: ExercisePR[];
+  breakdown: SectionBreakdownRow[];
+}
 
 export interface AchievementDef {
   id: string;
@@ -156,14 +386,6 @@ export interface UserAchievement {
   earned_at: string;
   achievement_def: AchievementDef;
 }
-
-export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
-export type GymGoal =
-  | "strength"
-  | "hypertrophy"
-  | "fat_loss"
-  | "endurance"
-  | "general_fitness";
 
 export interface OptionItem {
   key: string;

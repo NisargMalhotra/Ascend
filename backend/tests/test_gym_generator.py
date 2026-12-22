@@ -112,6 +112,31 @@ class TestGymGenerator:
                 sub = by_key[sub_k]
                 assert not ({"knee", "wrist"} & set(sub.contraindications))
 
+    def test_every_easier_substitute_is_strictly_easier(self) -> None:
+        by_key = {e.key: e for e in EXERCISE_LIBRARY}
+        for ex in EXERCISE_LIBRARY:
+            for sk in ex.substitute_keys:
+                assert sk in by_key, f"{ex.key} references unknown substitute {sk}"
+                sub = by_key[sk]
+                assert sub.complexity_tier < ex.complexity_tier, (
+                    f"{ex.key} (tier {ex.complexity_tier}) -> {sk} (tier {sub.complexity_tier}) is not easier"
+                )
+        # Dead Bug specifically must never point to Hollow Body Hold
+        dead_bug = by_key["dead_bug"]
+        assert "hollow_body_hold" not in dead_bug.substitute_keys
+        # Generator must also never fall back to a harder exercise for Dead Bug
+        q = generate_gym_quest(
+            "dead-bug-user", DEFAULT_WEEKLY_SPLIT, date(2026, 12, 21),
+            "beginner", "general_fitness", ["bodyweight", "resistance_bands"], ["shoulder", "wrist"], 35,
+        )
+        for ex in q["exercises"]:
+            if ex["key"] == "dead_bug":
+                assert ex["easier_substitute_key"] is None
+            elif ex["easier_substitute_key"] is not None:
+                parent = by_key[ex["key"]]
+                sub = by_key[ex["easier_substitute_key"]]
+                assert sub.complexity_tier < parent.complexity_tier
+
     def test_consecutive_mondays_keep_main_lifts_and_rotate_accessories(self) -> None:
         eq = ["dumbbells", "barbell", "bench", "cables", "machines"]
         mon1 = generate_gym_quest(

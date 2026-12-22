@@ -87,7 +87,10 @@ async def log_activity(
             for a in result.achievements_earned
         ],
         quests_completed=result.quests_completed,
+        quest_bonus_xp=result.quest_bonus_xp,
         daily_bonus_xp=result.daily_bonus_xp,
+        achievements_xp=result.achievements_xp,
+        total_xp_gained=result.total_xp_gained,
         linked_quest_id=result.linked_quest_id,
     )
 

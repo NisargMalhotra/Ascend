@@ -41,6 +41,77 @@ class TestGymGenerator:
         for ex in mon["exercises"]:
             assert ex["form_cues"] and ex["easier_substitute"] and ex["effort_guidance"]
 
+    def test_chest_day_uses_distinct_patterns_and_back_has_row_plus_vertical_pull(self) -> None:
+        eq = ["bodyweight", "dumbbells", "barbell", "bench", "cables", "machines", "pullup_bar", "resistance_bands"]
+        mon = generate_gym_quest(
+            "full-gym-user", DEFAULT_WEEKLY_SPLIT, date(2026, 12, 21),
+            "intermediate", "hypertrophy", eq, [], 60,
+        )
+        chest_patterns = [e["movement_pattern"] for e in mon["exercises"] if e["primary_group"] == "chest"]
+        assert len(chest_patterns) == len(set(chest_patterns)), f"Duplicate chest patterns: {chest_patterns}"
+        assert "horizontal_press" in chest_patterns
+        assert "chest_fly" in chest_patterns or "incline_press" in chest_patterns
+
+        tue = generate_gym_quest(
+            "full-gym-user", DEFAULT_WEEKLY_SPLIT, date(2026, 12, 22),
+            "intermediate", "hypertrophy", eq, [], 60,
+        )
+        back_patterns = {e["movement_pattern"] for e in tue["exercises"] if e["primary_group"] == "back"}
+        assert "horizontal_row" in back_patterns
+        assert "vertical_pull" in back_patterns
+        # Full-gym user must not receive pure band/bodyweight fallback exercises on Tuesday back day
+        assert "band_pull_apart" not in {e["key"] for e in tue["exercises"]}
+        assert "prone_y_t_raise" not in {e["key"] for e in tue["exercises"]}
+
+    def test_shoulder_wrist_injury_excludes_presses_pushups_ty_and_flags_physio(self) -> None:
+        eq = ["bodyweight", "resistance_bands"]
+        mon = generate_gym_quest(
+            "inj-b", DEFAULT_WEEKLY_SPLIT, date(2026, 12, 21),
+            "beginner", "general_fitness", eq, ["shoulder", "wrist"], 35,
+        )
+        banned = {"incline_push_up", "push_up", "band_chest_press", "band_chest_fly", "close_grip_push_up", "prone_y_t_raise", "inverted_row"}
+        assert not (banned & {e["key"] for e in mon["exercises"]})
+        assert mon["limited_safe_options"] is True
+        assert mon["injury_guidance"] is not None
+        assert "physiotherapist" in mon["injury_guidance"].lower()
+
+        tue = generate_gym_quest(
+            "inj-b", DEFAULT_WEEKLY_SPLIT, date(2026, 12, 22),
+            "beginner", "general_fitness", eq, ["shoulder", "wrist"], 35,
+        )
+        assert not (banned & {e["key"] for e in tue["exercises"]})
+        assert tue["limited_safe_options"] is True
+
+    def test_inverted_row_requires_pullup_bar_and_substitutes_pass_filters(self) -> None:
+        by_key = {e.key: e for e in EXERCISE_LIBRARY}
+        # All substitute_keys must exist in EXERCISE_LIBRARY
+        for ex in EXERCISE_LIBRARY:
+            for sk in ex.substitute_keys:
+                assert sk in by_key, f"{ex.key} references unknown substitute {sk}"
+
+        # Without pullup_bar, inverted_row must never be picked or offered as substitute
+        no_bar = generate_gym_quest(
+            "nobar", DEFAULT_WEEKLY_SPLIT, date(2026, 12, 22),
+            "beginner", "general_fitness", ["bodyweight", "resistance_bands"], [], 40,
+        )
+        assert "inverted_row" not in {e["key"] for e in no_bar["exercises"]}
+        for ex in no_bar["exercises"]:
+            sub_k = ex["easier_substitute_key"]
+            if sub_k is not None:
+                sub = by_key[sub_k]
+                assert any(all(item in {"bodyweight", "resistance_bands"} for item in combo) for combo in sub.equipment_options)
+
+        # With knee+wrist injuries, every resolved substitute must also be knee+wrist safe
+        inj = generate_gym_quest(
+            "inj-sub", DEFAULT_WEEKLY_SPLIT, date(2026, 12, 23),
+            "beginner", "general_fitness", ["bodyweight", "dumbbells"], ["knee", "wrist"], 40,
+        )
+        for ex in inj["exercises"]:
+            sub_k = ex["easier_substitute_key"]
+            if sub_k is not None:
+                sub = by_key[sub_k]
+                assert not ({"knee", "wrist"} & set(sub.contraindications))
+
     def test_consecutive_mondays_keep_main_lifts_and_rotate_accessories(self) -> None:
         eq = ["dumbbells", "barbell", "bench", "cables", "machines"]
         mon1 = generate_gym_quest(

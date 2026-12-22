@@ -369,10 +369,21 @@ async def complete_quest_progress(
     Repeating at <= current completion_ratio (or after xp_awarded=True) returns
     0 XP delta with no new ledger row.
     """
+    # Lock User FIRST then UserQuest (consistent deadlock-free order on Postgres)
+    user_lock_res = await db.execute(
+        select(User)
+        .where(User.id == user.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    user = user_lock_res.scalar_one()
+
     res = await db.execute(
         select(UserQuest)
         .options(selectinload(UserQuest.template))
         .where(and_(UserQuest.id == quest_id, UserQuest.user_id == user.id))
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     quest = res.scalar_one_or_none()
     if quest is None:
@@ -787,8 +798,18 @@ async def complete_frontier_milestone(
     milestone_index: int,
     local_date: date,
 ) -> QuestCompletionOutcome:
+    # Lock User FIRST then UserQuest (consistent deadlock-free order on Postgres)
+    user_lock_res = await db.execute(
+        select(User)
+        .where(User.id == user.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    user = user_lock_res.scalar_one()
+
     res = await db.execute(
-        select(UserQuest).where(
+        select(UserQuest)
+        .where(
             and_(
                 UserQuest.id == quest_id,
                 UserQuest.user_id == user.id,
@@ -796,6 +817,8 @@ async def complete_frontier_milestone(
                 UserQuest.status == "ACTIVE",
             )
         )
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     quest = res.scalar_one_or_none()
     if quest is None:

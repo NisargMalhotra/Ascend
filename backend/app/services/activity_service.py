@@ -117,6 +117,8 @@ async def _find_candidate_matches(
                 UserQuest.linked_activity_id.is_(None),
             )
         )
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     open_quests = list(result.scalars().all())
     exact: list[UserQuest] = []
@@ -167,13 +169,23 @@ async def log_activity(
     old_level = user.level
     old_rank = user.rank
 
+    # Lock User row first to serialize concurrent quest/activity XP updates on Postgres
+    user_lock_res = await db.execute(
+        select(User)
+        .where(User.id == user.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    user = user_lock_res.scalar_one()
+
     # Resolve quest link before writing anything
     target_quest: UserQuest | None = None
     if link_quest_id:
         q_res = await db.execute(
-            select(UserQuest).where(
-                and_(UserQuest.id == link_quest_id, UserQuest.user_id == user.id)
-            )
+            select(UserQuest)
+            .where(and_(UserQuest.id == link_quest_id, UserQuest.user_id == user.id))
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         candidate = q_res.scalar_one_or_none()
         if candidate is None:

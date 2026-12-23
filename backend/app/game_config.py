@@ -694,6 +694,17 @@ from app.game_data import (  # noqa: E402, F401
 )
 
 # Backfill profile for the seeded demo account (nisarg@ascend.dev)
+DEFAULT_THEME: str = "abyssal_aether"
+VALID_THEMES: tuple[str, ...] = (
+    "abyssal_aether",
+    "crimson_eclipse",
+    "jade_tempest",
+    "ivory_cobalt_crest",
+    "astral_airy_blue",
+    "iron_bastion_lava",
+    "petal_horizon_sakura",
+)
+
 DEFAULT_DEMO_PROFILE: dict = {
     "email": "nisarg@ascend.dev",
     "onboarding_completed": True,

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "./api";
+import { DEFAULT_THEME, THEME_STORAGE_KEY, resolveTheme } from "./themes";
 import type { AuthUser } from "./types";
 
 interface AuthContextValue {
@@ -72,6 +73,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(data.access_token);
       const me = await api.getMe();
       setUser(me);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, resolveTheme(me.theme));
+      } catch {
+        // Ignore storage errors
+      }
       router.push(me.onboarding_completed ? "/" : "/onboarding");
     },
     [router]
@@ -94,6 +100,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     api.clearToken();
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, DEFAULT_THEME);
+      document.documentElement.dataset.theme = DEFAULT_THEME;
+    } catch {
+      // Ignore storage errors
+    }
     setToken(null);
     setUser(null);
     router.push("/login");

@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.game_config import DEFAULT_TIMEZONE, DEFAULT_WEEKLY_SPLIT
+from app.game_config import DEFAULT_THEME, DEFAULT_TIMEZONE, DEFAULT_WEEKLY_SPLIT
 from app.models.profile import UserProfile
 from app.models.user import User, UserStats
 from app.schemas.user import TokenResponse, UserRegister, UserResponse
@@ -125,4 +125,5 @@ async def me(
         attributes=user.attributes,
         onboarding_completed=bool(profile and profile.onboarding_completed),
         timezone=profile.timezone if profile else DEFAULT_TIMEZONE,
+        theme=profile.theme if profile else DEFAULT_THEME,
     )

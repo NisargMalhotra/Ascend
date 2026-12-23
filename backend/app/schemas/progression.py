@@ -27,6 +27,7 @@ class PlayerStatsResponse(BaseModel):
     quote: dict[str, str]
     onboarding_completed: bool = False
     timezone: str = "UTC"
+    theme: str = "abyssal_aether"
 
 
 class XPHistoryPoint(BaseModel):

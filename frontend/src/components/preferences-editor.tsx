@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import ThemePicker from "./theme-picker";
+import { resolveTheme, type ThemeKey } from "@/lib/themes";
 import type {
   ExperienceLevel,
   GymGoal,
@@ -36,11 +38,12 @@ const COMMON_TIMEZONES = [
 ];
 
 const STEPS = [
+  { id: 0, title: "Theme", icon: "🎨" },
   { id: 1, title: "Goals & Time", icon: "🎯" },
   { id: 2, title: "Academics", icon: "📚" },
   { id: 3, title: "Gym Profile", icon: "🏋️" },
   { id: 4, title: "Weekly Split", icon: "📅" },
-  { id: 5, title: "Hobbies & Interests", icon: "🎨" },
+  { id: 5, title: "Hobbies & Interests", icon: "✨" },
 ];
 
 function slugify(value: string): string {
@@ -64,7 +67,10 @@ export default function PreferencesEditor({
   isEditing,
   onSave,
 }: PreferencesEditorProps) {
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(0);
+  const [selectedTheme, setSelectedTheme] = useState<ThemeKey>(
+    resolveTheme(initialPreferences.theme)
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -379,11 +385,11 @@ export default function PreferencesEditor({
 
   const handleNext = () => {
     if (!validateStep(step)) return;
-    setStep((s) => Math.min(STEPS.length, s + 1));
+    setStep((s) => Math.min(5, s + 1));
   };
 
   const handleSubmit = async () => {
-    for (let s = 1; s <= STEPS.length; s++) {
+    for (let s = 1; s <= 5; s++) {
       if (!validateStep(s)) {
         setStep(s);
         return;
@@ -408,6 +414,7 @@ export default function PreferencesEditor({
         curiosities,
         dislikes,
         daily_time_minutes: dailyTimeMinutes,
+        theme: selectedTheme,
       });
     } catch (err) {
       setError(
@@ -440,7 +447,7 @@ export default function PreferencesEditor({
       </div>
 
       {/* Stepper */}
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
         {STEPS.map((s) => {
           const isCurrent = s.id === step;
           const isDone = s.id < step;
@@ -478,6 +485,24 @@ export default function PreferencesEditor({
 
       {/* Step Body */}
       <div className="card space-y-6">
+        {step === 0 && (
+          <div className="space-y-4">
+            <div>
+              <h2 className="font-display text-lg font-bold text-[var(--text)] mb-1">
+                Choose Your World Theme
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
+                Pick one of 7 visual themes — the living background previews right behind this setup. Switch anytime from Profile.
+              </p>
+            </div>
+            <ThemePicker
+              persist={false}
+              showMotionSwitch
+              onChange={(key) => setSelectedTheme(key)}
+            />
+          </div>
+        )}
+
         {step === 1 && (
           <>
             <div>
@@ -1184,19 +1209,19 @@ export default function PreferencesEditor({
           type="button"
           onClick={() => {
             setError("");
-            setStep((s) => Math.max(1, s - 1));
+            setStep((s) => Math.max(0, s - 1));
           }}
-          disabled={step === 1}
+          disabled={step === 0}
           className="btn-secondary disabled:opacity-40 cursor-pointer"
         >
           ← Back
         </button>
 
-        <span className="text-xs text-gray-500">
-          Step {step} of {STEPS.length}
+        <span className="text-xs text-[var(--muted)]">
+          Step {step + 1} of {STEPS.length}
         </span>
 
-        {step < STEPS.length ? (
+        {step < 5 ? (
           <button
             type="button"
             onClick={handleNext}

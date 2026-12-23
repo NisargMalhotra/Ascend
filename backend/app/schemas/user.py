@@ -62,3 +62,4 @@ class UserResponse(BaseModel):
     attributes: dict[str, int]
     onboarding_completed: bool = False
     timezone: str = "UTC"
+    theme: str = "abyssal_aether"

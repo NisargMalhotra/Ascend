@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import ThemePicker from "@/components/theme-picker";
 import {
   getRankColor,
   getRankGlow,
@@ -193,6 +194,19 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Appearance & Motion */}
+      <div className="card space-y-3">
+        <div>
+          <h2 className="font-mono text-[11px] font-bold text-[var(--accent)] uppercase tracking-[0.14em]">
+            Appearance &amp; Living Background
+          </h2>
+          <p className="text-xs text-[var(--muted)] mt-1">
+            Switch between all 7 themes instantly or pause background animations anytime.
+          </p>
+        </div>
+        <ThemePicker compact showMotionSwitch />
       </div>
 
       {/* Preferences & Onboarding */}

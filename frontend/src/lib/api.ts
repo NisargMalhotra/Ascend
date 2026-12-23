@@ -21,6 +21,7 @@ import type {
   OnboardingCatalog,
   UserPreferences,
   QuestMatchCandidate,
+  ThemeKey,
 } from "./types";
 
 const BASE_URL =
@@ -204,6 +205,13 @@ class ApiClient {
     return this.request<UserPreferences>("/profile/preferences", {
       method: "PUT",
       body: JSON.stringify(preferences),
+    });
+  }
+
+  async updateTheme(theme: ThemeKey): Promise<{ theme: ThemeKey }> {
+    return this.request<{ theme: ThemeKey }>("/profile/theme", {
+      method: "PATCH",
+      body: JSON.stringify({ theme }),
     });
   }
 

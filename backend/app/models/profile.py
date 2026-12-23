@@ -19,7 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.game_config import DEFAULT_TIMEZONE, DEFAULT_WEEKLY_SPLIT
+from app.game_config import DEFAULT_THEME, DEFAULT_TIMEZONE, DEFAULT_WEEKLY_SPLIT
 
 if TYPE_CHECKING:
     from app.models.activity import Activity
@@ -43,6 +43,9 @@ class UserProfile(Base):
     )
     timezone: Mapped[str] = mapped_column(
         String(64), default=DEFAULT_TIMEZONE, server_default=DEFAULT_TIMEZONE
+    )
+    theme: Mapped[str] = mapped_column(
+        String(32), default=DEFAULT_THEME, server_default=DEFAULT_THEME
     )
 
     # Identity & Goals

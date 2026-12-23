@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.game_config import (
+    DEFAULT_THEME,
     DEFAULT_WEEKLY_SPLIT,
     VALID_SPLIT_KEYS,
     WEEKDAYS,
@@ -17,6 +18,15 @@ from app.game_config import (
 LEVEL_LITERAL = Literal["beginner", "intermediate", "advanced"]
 GYM_GOAL_LITERAL = Literal[
     "strength", "hypertrophy", "fat_loss", "endurance", "general_fitness"
+]
+THEME_LITERAL = Literal[
+    "abyssal_aether",
+    "crimson_eclipse",
+    "jade_tempest",
+    "ivory_cobalt_crest",
+    "astral_airy_blue",
+    "iron_bastion_lava",
+    "petal_horizon_sakura",
 ]
 
 
@@ -113,6 +123,7 @@ class UserPreferencesUpdate(BaseModel):
     curiosities: list[str] = Field(default_factory=list)
     dislikes: list[str] = Field(default_factory=list)
     daily_time_minutes: int = Field(90, ge=15, le=600)
+    theme: THEME_LITERAL | None = None
 
     @field_validator("timezone")
     @classmethod
@@ -209,6 +220,15 @@ class UserPreferencesResponse(BaseModel):
     curiosities: list[str]
     dislikes: list[str]
     daily_time_minutes: int
+    theme: str = DEFAULT_THEME
+
+
+class ThemeUpdate(BaseModel):
+    theme: THEME_LITERAL
+
+
+class ThemeResponse(BaseModel):
+    theme: THEME_LITERAL
 
 
 class OptionItem(BaseModel):

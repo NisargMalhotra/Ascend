@@ -16,6 +16,7 @@ from app.dependencies import get_current_user
 from app.game_config import (
     ACADEMIC_SUBJECT_OPTIONS,
     CURIOSITY_OPTIONS,
+    DEFAULT_THEME,
     DEFAULT_TIMEZONE,
     DEFAULT_WEEKLY_SPLIT,
     DISLIKE_OPTIONS,
@@ -36,6 +37,8 @@ from app.schemas.achievement import UserAchievementResponse
 from app.schemas.profile import (
     OnboardingCatalogResponse,
     OptionItem,
+    ThemeResponse,
+    ThemeUpdate,
     UserPreferencesResponse,
     UserPreferencesUpdate,
 )
@@ -77,6 +80,7 @@ def _profile_to_response(profile: UserProfile | None) -> UserPreferencesResponse
             curiosities=[],
             dislikes=[],
             daily_time_minutes=90,
+            theme=DEFAULT_THEME,
         )
     return UserPreferencesResponse.model_validate(profile)
 
@@ -122,6 +126,7 @@ async def player_stats(
         quote=quote,
         onboarding_completed=bool(profile and profile.onboarding_completed),
         timezone=tz_name,
+        theme=profile.theme if profile else DEFAULT_THEME,
     )
 
 
@@ -205,9 +210,31 @@ async def update_preferences(
     profile.curiosities = body.curiosities
     profile.dislikes = body.dislikes
     profile.daily_time_minutes = body.daily_time_minutes
+    if body.theme is not None:
+        profile.theme = body.theme
 
     await db.flush()
     # Refresh unstarted daily quests for today so new preferences take effect right away
     local_today = user_local_today(profile.timezone)
     await quest_service.invalidate_unstarted_today_quests(db, user.id, local_today)
     return _profile_to_response(profile)
+
+
+@preferences_router.patch("/theme", response_model=ThemeResponse)
+async def update_theme(
+    body: ThemeUpdate,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> ThemeResponse:
+    """Persist only the user's selected UI theme without touching quests or onboarding."""
+    result = await db.execute(
+        select(UserProfile).where(UserProfile.user_id == user.id)
+    )
+    profile = result.scalar_one_or_none()
+    if profile is None:
+        profile = UserProfile(user_id=user.id, theme=body.theme)
+        db.add(profile)
+    else:
+        profile.theme = body.theme
+    await db.flush()
+    return ThemeResponse(theme=body.theme)

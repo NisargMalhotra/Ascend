@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import LivingBackground from "@/components/living-background";
 import PreferencesEditor from "@/components/preferences-editor";
 import type { OnboardingCatalog, UserPreferences } from "@/lib/types";
 
@@ -88,13 +89,16 @@ function OnboardingContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950">
-      <PreferencesEditor
-        catalog={catalog}
-        initialPreferences={prefs}
-        isEditing={isEditMode || Boolean(prefs.onboarding_completed)}
-        onSave={handleSave}
-      />
+    <div className="relative min-h-screen bg-[var(--bg)]">
+      <LivingBackground />
+      <div className="relative z-10">
+        <PreferencesEditor
+          catalog={catalog}
+          initialPreferences={prefs}
+          isEditing={isEditMode || Boolean(prefs.onboarding_completed)}
+          onSave={handleSave}
+        />
+      </div>
     </div>
   );
 }

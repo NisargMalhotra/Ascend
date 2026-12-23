@@ -5,6 +5,14 @@ export type Category = "STUDY" | "FITNESS" | "HOBBY";
 export type Difficulty = "EASY" | "MEDIUM" | "HARD";
 export type Rank = "E" | "D" | "C" | "B" | "A" | "S" | "SS";
 export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
+export type ThemeKey =
+  | "abyssal_aether"
+  | "crimson_eclipse"
+  | "jade_tempest"
+  | "ivory_cobalt_crest"
+  | "astral_airy_blue"
+  | "iron_bastion_lava"
+  | "petal_horizon_sakura";
 export type GymGoal =
   | "strength"
   | "hypertrophy"
@@ -23,6 +31,7 @@ export interface AuthUser {
   attributes: Record<string, number>;
   onboarding_completed: boolean;
   timezone: string;
+  theme?: ThemeKey;
 }
 
 export interface PlayerStats {
@@ -45,6 +54,7 @@ export interface PlayerStats {
   quote: { quote: string; source: string };
   onboarding_completed: boolean;
   timezone: string;
+  theme?: ThemeKey;
 }
 
 export interface ExerciseSetInput {
@@ -426,6 +436,7 @@ export interface UserPreferences {
   curiosities: string[];
   dislikes: string[];
   daily_time_minutes: number;
+  theme?: ThemeKey;
 }
 
 export interface OnboardingCatalog {

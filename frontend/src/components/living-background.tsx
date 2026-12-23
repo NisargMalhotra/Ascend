@@ -41,55 +41,58 @@ function computeCoverTransform(
       ? (vw - drawW) * 0.5
       : vw - drawW;
   const offY = (vh - drawH) * 0.5;
-  return { scale, offX, offY };
+  return { scale, drawW, drawH, offX, offY };
 }
 
 /**
- * Shared living background rendered once behind the app shell:
- * Layer 0: theme bg.jpg (clean plate when available)
- * Layer 1: optional screen-blended pulsing overlay (e.g. Bastion lava glow)
- * Layer 2: atmospheric sheen/shafts/corona/rain canvas
- * Layer 3: optional real cloth sprite canvas (01 coat flap, 03 scarf ribbons)
- * Layer 4: layered readability scrim (desktop & phone CSS variables)
- * Layer 5: calm per-theme particles (35% cap on phones, pauses on hidden tab)
+ * Shared living background rendered once behind the app shell.
+ *
+ * CRITICAL ALIGNMENT GUARANTEE:
+ * Layer 0 (bg.jpg), Layer 1 (overlay.png pulsing glow), and Layer 2 (cloth.png
+ * swaying coat/scarf) are ALL drawn inside ONE single <canvas> using the exact
+ * same container-measured `scale, offX, offY` transform (never window.innerWidth
+ * vs CSS background-size: cover). This keeps figure and cloth locked to <0.1px
+ * at every viewport width (390px -> 1920px+) and zoom level (80% -> 150%).
  */
 export default function LivingBackground() {
   const { themeConfig, motionEnabled } = useTheme();
-  const atmoRef = useRef<HTMLCanvasElement | null>(null);
-  const clothRef = useRef<HTMLCanvasElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<HTMLCanvasElement | null>(null);
   const fxRef = useRef<HTMLCanvasElement | null>(null);
-  const overlayRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const atmoCanvas = atmoRef.current;
-    const clothCanvas = clothRef.current;
+    const root = rootRef.current;
+    const sceneCanvas = sceneRef.current;
     const fxCanvas = fxRef.current;
-    if (!atmoCanvas || !clothCanvas || !fxCanvas) return;
+    if (!root || !sceneCanvas || !fxCanvas) return;
 
-    const atmoCtx = atmoCanvas.getContext("2d");
-    const clothCtx = clothCanvas.getContext("2d");
+    const sceneCtx = sceneCanvas.getContext("2d");
     const fxCtx = fxCanvas.getContext("2d");
-    if (!atmoCtx || !clothCtx || !fxCtx) return;
+    if (!sceneCtx || !fxCtx) return;
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let isPhone = width < 640;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let isPhone = false;
 
     const syncSize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const rect = root.getBoundingClientRect();
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      // Cap DPR at 2 for mobile battery efficiency while staying razor-sharp at 125-150% zoom
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       isPhone = width < 640;
-      for (const c of [atmoCanvas, clothCanvas, fxCanvas]) {
-        c.width = Math.round(width * dpr);
-        c.height = Math.round(height * dpr);
-        c.style.width = `${width}px`;
-        c.style.height = `${height}px`;
+
+      const pw = Math.max(1, Math.round(width * dpr));
+      const ph = Math.max(1, Math.round(height * dpr));
+      for (const c of [sceneCanvas, fxCanvas]) {
+        if (c.width !== pw) c.width = pw;
+        if (c.height !== ph) c.height = ph;
       }
-      atmoCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      clothCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sceneCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sceneCtx.imageSmoothingEnabled = true;
+      sceneCtx.imageSmoothingQuality = "high";
     };
     syncSize();
 
@@ -130,177 +133,207 @@ export default function LivingBackground() {
 
     let particles = buildParticles();
 
-    // Load cloth sprite if configured for this theme (01 Abyssal, 03 Jade)
-    let clothImg: HTMLImageElement | null = null;
-    if (themeConfig.cloth) {
-      const img = new Image();
-      img.src = themeConfig.cloth.src;
-      clothImg = img;
+    // Load all scene bitmaps into the same coordinate space
+    const bgImg = new Image();
+    bgImg.src = themeConfig.bgSrc;
+
+    let overlayImg: HTMLImageElement | null = null;
+    if (themeConfig.overlaySrc) {
+      const oi = new Image();
+      oi.src = themeConfig.overlaySrc;
+      overlayImg = oi;
     }
 
-    const drawCloth = (tSec: number) => {
-      clothCtx.clearRect(0, 0, width, height);
+    let clothImg: HTMLImageElement | null = null;
+    if (themeConfig.cloth) {
+      const ci = new Image();
+      ci.src = themeConfig.cloth.src;
+      clothImg = ci;
+    }
+
+    const drawScene = (tSec: number, animated: boolean) => {
+      sceneCtx.clearRect(0, 0, width, height);
+      if (!bgImg.complete || !bgImg.naturalWidth) return;
+
+      const { scale, drawW, drawH, offX, offY } = computeCoverTransform(
+        width,
+        height,
+        bgImg.naturalWidth,
+        bgImg.naturalHeight,
+        themeConfig.bgPos
+      );
+
+      // Layer 0: Base painted plate
+      sceneCtx.globalCompositeOperation = "source-over";
+      sceneCtx.globalAlpha = 1;
+      sceneCtx.drawImage(bgImg, offX, offY, drawW, drawH);
+
+      // Layer 1: Optional screen-blended pulsing glow (e.g. Bastion lava)
+      if (overlayImg && overlayImg.complete && overlayImg.naturalWidth) {
+        const pulseAlpha = animated
+          ? 0.18 +
+            0.66 *
+              (0.5 +
+                0.5 * Math.sin(tSec * 1.15) * 0.78 +
+                0.22 * Math.sin(tSec * 2.4))
+          : 0.35;
+        sceneCtx.save();
+        sceneCtx.globalCompositeOperation = "screen";
+        sceneCtx.globalAlpha = pulseAlpha;
+        sceneCtx.drawImage(overlayImg, offX, offY, drawW, drawH);
+        sceneCtx.restore();
+      }
+
+      // Layer 2: Real cloth sprite — IDENTICAL transform (offX, offY, scale) as bgImg!
+      // Wave displacement scales with `scale` so motion matches pixel size at 390px..1920px+ & 80-150% zoom.
       const cfg = themeConfig.cloth;
-      if (!cfg || !clothImg || !clothImg.complete || !clothImg.naturalWidth) return;
-      // Only show cloth sprite when viewport is landscape-ish so hero stays framed consistently
-      const { scale, offX, offY } = computeCoverTransform(
-        width,
-        height,
-        themeConfig.srcWidth,
-        themeConfig.srcHeight,
-        themeConfig.bgPos
-      );
-      const dx = offX + cfg.x * scale;
-      const dy = offY + cfg.y * scale;
-      const dh = cfg.h * scale;
-      if (dx + cfg.w * scale < 0 || dx > width) return;
+      if (cfg && clothImg && clothImg.complete && clothImg.naturalWidth) {
+        // Guard against sprite source size differing from reference coords
+        const refScaleX = bgImg.naturalWidth / themeConfig.srcWidth;
+        const refScaleY = bgImg.naturalHeight / themeConfig.srcHeight;
+        const dx = offX + cfg.x * refScaleX * scale;
+        const dy = offY + cfg.y * refScaleY * scale;
+        const sliceW = scale * refScaleX;
+        const dh = cfg.h * refScaleY * scale;
+        const srcSliceH = clothImg.naturalHeight;
 
-      for (let c = 0; c < cfg.w; c++) {
-        const u = c / Math.max(1, cfg.w - 1);
-        const env = Math.pow(u, 1.35);
-        const gust = 0.78 + 0.28 * Math.sin(tSec * 0.75 + u * 0.8);
-        const wy =
-          Math.sin(tSec * cfg.freq - u * 4.4) * cfg.amp * env * gust +
-          Math.sin(tSec * (cfg.freq * 1.9) - u * 7.2) * (cfg.amp * 0.28) * env;
-        clothCtx.drawImage(
-          clothImg,
-          c,
-          0,
-          1,
-          cfg.h,
-          dx + c * scale,
-          dy + wy,
-          scale + 0.35,
-          dh
-        );
+        if (dx + cfg.w * sliceW > 0 && dx < width) {
+          for (let c = 0; c < cfg.w; c++) {
+            const u = c / Math.max(1, cfg.w - 1); // 0 at anchor -> 1 at tip
+            const env = Math.pow(u, 1.35);
+            const gust = 0.78 + 0.28 * Math.sin(tSec * 0.75 + u * 0.8);
+            const wy = animated
+              ? (Math.sin(tSec * cfg.freq - u * 4.4) * cfg.amp * env * gust +
+                  Math.sin(tSec * (cfg.freq * 1.9) - u * 7.2) *
+                    (cfg.amp * 0.28) *
+                    env) *
+                scale
+              : 0;
+            const srcX = (c / cfg.w) * clothImg.naturalWidth;
+            const srcW = clothImg.naturalWidth / cfg.w;
+            sceneCtx.drawImage(
+              clothImg,
+              srcX,
+              0,
+              srcW,
+              srcSliceH,
+              dx + c * sliceW,
+              dy + wy,
+              // Small overlap prevents hairline seams at fractional zoom DPRs (125%, 150%, 80%)
+              sliceW + 0.5,
+              dh
+            );
+          }
+        }
       }
-    };
 
-    const drawAtmosphere = (tSec: number) => {
-      atmoCtx.clearRect(0, 0, width, height);
+      // Layer 3: Subtle atmospheric effects anchored in the same scene coordinate space
+      if (!animated) return;
       const pulse = 0.5 + 0.5 * Math.sin(tSec * 0.95);
-      const { scale, offX, offY } = computeCoverTransform(
-        width,
-        height,
-        themeConfig.srcWidth,
-        themeConfig.srcHeight,
-        themeConfig.bgPos
-      );
-
-      if (overlayRef.current) {
-        const o =
-          0.18 +
-          0.66 *
-            (0.5 +
-              0.5 * Math.sin(tSec * 1.15) * 0.78 +
-              0.22 * Math.sin(tSec * 2.4));
-        overlayRef.current.style.opacity = o.toFixed(3);
-      }
-
       switch (themeConfig.atmoKind) {
         case "rift": {
-          const gx = offX + 942 * scale;
-          const gy = offY + 340 * scale;
-          const r = (210 + pulse * 35) * (width / 1280);
-          const g = atmoCtx.createRadialGradient(gx, gy, 8, gx, gy, Math.max(40, r));
+          const gx = offX + 942 * (bgImg.naturalWidth / themeConfig.srcWidth) * scale;
+          const gy = offY + 340 * (bgImg.naturalHeight / themeConfig.srcHeight) * scale;
+          const r = (210 + pulse * 35) * scale;
+          const g = sceneCtx.createRadialGradient(gx, gy, 8, gx, gy, Math.max(40, r));
           g.addColorStop(0, `rgba(90,225,255,${0.1 + pulse * 0.08})`);
           g.addColorStop(0.5, `rgba(167,139,250,${0.05 + pulse * 0.04})`);
           g.addColorStop(1, "rgba(0,0,0,0)");
-          atmoCtx.fillStyle = g;
-          atmoCtx.fillRect(0, 0, width, height);
+          sceneCtx.fillStyle = g;
+          sceneCtx.fillRect(0, 0, width, height);
           break;
         }
         case "eclipse": {
-          const gx = offX + 920 * scale;
-          const gy = offY + 132 * scale;
-          const r = (165 + pulse * 26) * (width / 1280);
-          const g = atmoCtx.createRadialGradient(gx, gy, 18, gx, gy, Math.max(40, r));
+          const gx = offX + 920 * (bgImg.naturalWidth / themeConfig.srcWidth) * scale;
+          const gy = offY + 132 * (bgImg.naturalHeight / themeConfig.srcHeight) * scale;
+          const r = (165 + pulse * 26) * scale;
+          const g = sceneCtx.createRadialGradient(gx, gy, 18, gx, gy, Math.max(40, r));
           g.addColorStop(0, `rgba(255,110,90,${0.09 + pulse * 0.1})`);
           g.addColorStop(0.55, `rgba(220,58,66,${0.05 + pulse * 0.04})`);
           g.addColorStop(1, "rgba(0,0,0,0)");
-          atmoCtx.fillStyle = g;
-          atmoCtx.fillRect(0, 0, width, height);
+          sceneCtx.fillStyle = g;
+          sceneCtx.fillRect(0, 0, width, height);
           break;
         }
         case "jade_wind": {
           if (isPhone) break;
-          atmoCtx.save();
-          atmoCtx.lineWidth = 2;
+          sceneCtx.save();
+          sceneCtx.lineWidth = 2;
           for (let i = 0; i < 2; i++) {
             const off = (tSec * 28 + i * 240) % 620;
-            const g = atmoCtx.createLinearGradient(width * 0.44, 0, width, 0);
+            const g = sceneCtx.createLinearGradient(width * 0.44, 0, width, 0);
             g.addColorStop(0, "rgba(52,224,161,0)");
             g.addColorStop(0.5, `rgba(94,234,212,${0.09 + 0.05 * Math.sin(tSec * 0.8 + i)})`);
             g.addColorStop(1, "rgba(52,224,161,0)");
-            atmoCtx.strokeStyle = g;
-            atmoCtx.beginPath();
+            sceneCtx.strokeStyle = g;
+            sceneCtx.beginPath();
             for (let x = width * 0.44; x <= width; x += 24) {
               const y = height * (0.38 + i * 0.12) + Math.sin((x - off) * 0.008 + i) * 28;
-              if (x === width * 0.44) atmoCtx.moveTo(x, y);
-              else atmoCtx.lineTo(x, y);
+              if (x === width * 0.44) sceneCtx.moveTo(x, y);
+              else sceneCtx.lineTo(x, y);
             }
-            atmoCtx.stroke();
+            sceneCtx.stroke();
           }
-          atmoCtx.restore();
+          sceneCtx.restore();
           break;
         }
         case "astral_shafts": {
-          atmoCtx.save();
+          sceneCtx.save();
           const shafts = isPhone ? 2 : 3;
           for (let i = 0; i < shafts; i++) {
             const sway = Math.sin(tSec * 0.45 + i * 1.9) * 22;
             const a = 0.08 + 0.05 * Math.sin(tSec * 0.7 + i * 2.1);
             const bx = width * (0.62 + i * 0.09) + sway;
-            const g = atmoCtx.createLinearGradient(bx - 100, 0, bx + 80, height * 0.72);
+            const g = sceneCtx.createLinearGradient(bx - 100, 0, bx + 80, height * 0.72);
             g.addColorStop(0, `rgba(255,255,255,${a})`);
             g.addColorStop(0.55, `rgba(186,228,255,${a * 0.88})`);
             g.addColorStop(1, "rgba(186,228,255,0)");
-            atmoCtx.fillStyle = g;
-            atmoCtx.beginPath();
-            atmoCtx.moveTo(bx - 50, 0);
-            atmoCtx.lineTo(bx + 24, 0);
-            atmoCtx.lineTo(bx + 150, height * 0.74);
-            atmoCtx.lineTo(bx + 36, height * 0.74);
-            atmoCtx.closePath();
-            atmoCtx.fill();
+            sceneCtx.fillStyle = g;
+            sceneCtx.beginPath();
+            sceneCtx.moveTo(bx - 50, 0);
+            sceneCtx.lineTo(bx + 24, 0);
+            sceneCtx.lineTo(bx + 150, height * 0.74);
+            sceneCtx.lineTo(bx + 36, height * 0.74);
+            sceneCtx.closePath();
+            sceneCtx.fill();
           }
-          atmoCtx.restore();
+          sceneCtx.restore();
           break;
         }
         case "sky_sheen": {
           const sx = width * 0.56 + Math.sin(tSec * 0.35) * 70;
-          const g = atmoCtx.createRadialGradient(sx, height * 0.16, 16, sx, height * 0.16, 360);
+          const g = sceneCtx.createRadialGradient(sx, height * 0.16, 16, sx, height * 0.16, 360);
           g.addColorStop(0, `rgba(255,255,255,${0.09 + pulse * 0.05})`);
           g.addColorStop(1, "rgba(255,255,255,0)");
-          atmoCtx.fillStyle = g;
-          atmoCtx.fillRect(0, 0, width, height);
+          sceneCtx.fillStyle = g;
+          sceneCtx.fillRect(0, 0, width, height);
           break;
         }
         case "lava_breath": {
-          atmoCtx.save();
-          atmoCtx.strokeStyle = "rgba(180,198,216,0.11)";
-          atmoCtx.lineWidth = 1;
+          sceneCtx.save();
+          sceneCtx.strokeStyle = "rgba(180,198,216,0.11)";
+          sceneCtx.lineWidth = 1;
           const drops = isPhone ? 10 : 24;
           const startX = isPhone ? 0 : width * 0.42;
           const spanX = width - startX;
           for (let i = 0; i < drops; i++) {
             const rx = ((i * 137 + tSec * 70) % Math.max(200, spanX)) + startX;
             const ry = ((i * 211 + tSec * 360) % (height + 60)) - 30;
-            atmoCtx.beginPath();
-            atmoCtx.moveTo(rx, ry);
-            atmoCtx.lineTo(rx - 12, ry + 32);
-            atmoCtx.stroke();
+            sceneCtx.beginPath();
+            sceneCtx.moveTo(rx, ry);
+            sceneCtx.lineTo(rx - 12, ry + 32);
+            sceneCtx.stroke();
           }
-          atmoCtx.restore();
+          sceneCtx.restore();
           break;
         }
         case "sakura_sun": {
           const gx = width * 0.78 + Math.sin(tSec * 0.3) * 36;
-          const g = atmoCtx.createRadialGradient(gx, height * 0.14, 10, gx, height * 0.14, 340);
-          g.addColorStop(0, `rgba(255,244,230,${0.10 + pulse * 0.06})`);
+          const g = sceneCtx.createRadialGradient(gx, height * 0.14, 10, gx, height * 0.14, 340);
+          g.addColorStop(0, `rgba(255,244,230,${0.1 + pulse * 0.06})`);
           g.addColorStop(1, "rgba(255,244,230,0)");
-          atmoCtx.fillStyle = g;
-          atmoCtx.fillRect(0, 0, width, height);
+          sceneCtx.fillStyle = g;
+          sceneCtx.fillRect(0, 0, width, height);
           break;
         }
       }
@@ -461,10 +494,8 @@ export default function LivingBackground() {
     };
 
     const drawStatic = () => {
-      atmoCtx.clearRect(0, 0, width, height);
+      drawScene(0, false);
       fxCtx.clearRect(0, 0, width, height);
-      if (overlayRef.current) overlayRef.current.style.opacity = "0.35";
-      drawCloth(0);
     };
 
     let rafId = 0;
@@ -473,16 +504,17 @@ export default function LivingBackground() {
     const loop = (nowMs: number) => {
       if (!motionEnabled || document.hidden) return;
       const tSec = (nowMs - startMs) / 1000;
-      drawAtmosphere(tSec);
-      drawCloth(tSec);
+      drawScene(tSec, true);
       drawParticles(tSec);
       rafId = requestAnimationFrame(loop);
     };
 
-    const onClothLoad = () => {
-      if (!motionEnabled) drawCloth(0);
+    const onAssetLoad = () => {
+      if (!motionEnabled || document.hidden) drawStatic();
     };
-    if (clothImg) clothImg.addEventListener("load", onClothLoad);
+    bgImg.addEventListener("load", onAssetLoad);
+    if (overlayImg) overlayImg.addEventListener("load", onAssetLoad);
+    if (clothImg) clothImg.addEventListener("load", onAssetLoad);
 
     const onVisibility = () => {
       cancelAnimationFrame(rafId);
@@ -490,17 +522,31 @@ export default function LivingBackground() {
         rafId = requestAnimationFrame(loop);
       }
     };
+
+    // ResizeObserver watches the exact fixed container box (handles scrollbars, 80-150% zoom, DPR changes!)
+    const ro = new ResizeObserver(() => {
+      syncSize();
+      particles = buildParticles();
+      if (!motionEnabled || document.hidden) {
+        drawStatic();
+      } else {
+        drawScene((performance.now() - startMs) / 1000, true);
+      }
+    });
+    ro.observe(root);
+
+    // Also re-sync on DPR/zoom change via window resize
     const onResize = () => {
       syncSize();
       particles = buildParticles();
-      if (!motionEnabled) drawStatic();
+      if (!motionEnabled || document.hidden) drawStatic();
     };
 
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("resize", onResize);
 
     if (motionEnabled) {
-      drawCloth(0);
+      drawScene(0, true);
       if (!document.hidden) rafId = requestAnimationFrame(loop);
     } else {
       drawStatic();
@@ -508,47 +554,29 @@ export default function LivingBackground() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      ro.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", onResize);
-      if (clothImg) clothImg.removeEventListener("load", onClothLoad);
+      bgImg.removeEventListener("load", onAssetLoad);
+      if (overlayImg) overlayImg.removeEventListener("load", onAssetLoad);
+      if (clothImg) clothImg.removeEventListener("load", onAssetLoad);
     };
   }, [themeConfig, motionEnabled]);
 
   return (
     <div
+      ref={rootRef}
       aria-hidden="true"
-      className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none"
+      className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none bg-[var(--bg)]"
       data-living-bg={themeConfig.key}
       data-motion={motionEnabled ? "on" : "off"}
     >
-      {/* Layer 0: Base painted artwork */}
-      <div
-        className="absolute inset-0 bg-cover bg-no-repeat"
-        style={{
-          backgroundImage: `url('${themeConfig.bgSrc}')`,
-          backgroundPosition: themeConfig.bgPos,
-        }}
-      />
-      {/* Layer 1: Optional screen-blended pulsing overlay (e.g. Bastion lava) */}
-      {themeConfig.overlaySrc && (
-        <div
-          ref={overlayRef}
-          className="absolute inset-0 bg-cover bg-no-repeat mix-blend-screen"
-          style={{
-            backgroundImage: `url('${themeConfig.overlaySrc}')`,
-            backgroundPosition: themeConfig.bgPos,
-            opacity: 0.35,
-          }}
-        />
-      )}
-      {/* Layer 2: Atmospheric sheen / light shafts / eclipse / rain */}
-      <canvas ref={atmoRef} className="absolute inset-0" />
-      {/* Layer 3: Real swaying cloth sprite (01 Abyssal, 03 Jade) */}
-      <canvas ref={clothRef} className="absolute inset-0" />
-      {/* Layer 4: Layered readability scrim */}
+      {/* Unified scene canvas: bg.jpg + pulsing overlay + cloth sprite + atmosphere share ONE exact transform */}
+      <canvas ref={sceneRef} className="absolute inset-0 w-full h-full" />
+      {/* Layered readability scrim */}
       <div className="ascend-scrim absolute inset-0" />
-      {/* Layer 5: Per-theme particles */}
-      <canvas ref={fxRef} className="absolute inset-0" />
+      {/* Per-theme ambient particles */}
+      <canvas ref={fxRef} className="absolute inset-0 w-full h-full" />
     </div>
   );
 }

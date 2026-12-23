@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
+import LivingBackground from "./living-background";
+import AscendIcon from "./ascend-icon";
 
 export default function RegisterForm() {
   const { register } = useAuth();
@@ -44,33 +46,46 @@ export default function RegisterForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-950 px-4 py-8">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-5xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
+    <div className="relative min-h-screen flex items-center justify-center bg-[var(--bg)] px-4 py-8 overflow-x-hidden">
+      <LivingBackground layout="full" />
+
+      <div className="relative z-10 w-full max-w-md space-y-5">
+        <div className="text-center space-y-2">
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-[0.22em] text-[var(--accent)]">
             ASCEND
           </h1>
-          <p className="text-gray-400 mt-3 text-sm">
+          <p className="text-[var(--muted)] text-sm">
             Create your character, then set up your personalized quests.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="card space-y-4">
-          <h2 className="text-xl font-bold text-gray-100 text-center">
-            Create Account
-          </h2>
+        <form onSubmit={handleSubmit} className="ascend-ledger p-6 space-y-4">
+          <div className="text-center">
+            <p className="font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--accent)]">
+              New Player Registration
+            </p>
+            <h2 className="font-display text-xl font-extrabold text-[var(--text)] mt-0.5">
+              Create Account
+            </h2>
+          </div>
 
           {error && (
-            <div className="bg-red-900/30 border border-red-800 rounded-lg p-3 text-red-300 text-sm text-center">
-              {error}
+            <div
+              role="alert"
+              className="border border-[var(--danger)] p-3 text-[var(--danger)] text-sm text-center flex items-center justify-center gap-2"
+              style={{ backgroundColor: "color-mix(in srgb, var(--danger) 12%, var(--surface))" }}
+            >
+              <AscendIcon name="ui_warning" size={16} />
+              <span>{error}</span>
             </div>
           )}
 
           <div>
-            <label className="block text-sm text-gray-400 mb-1.5">
+            <label htmlFor="reg-username" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
               Player Name
             </label>
             <input
+              id="reg-username"
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -83,22 +98,27 @@ export default function RegisterForm() {
           </div>
 
           <div>
-            <label className="block text-sm text-gray-400 mb-1.5">Email</label>
+            <label htmlFor="reg-email" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
+              Email
+            </label>
             <input
+              id="reg-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="input-field w-full"
               placeholder="player@ascend.dev"
               required
+              autoComplete="email"
             />
           </div>
 
           <div>
-            <label className="block text-sm text-gray-400 mb-1.5">
+            <label htmlFor="reg-password" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
               Password
             </label>
             <input
+              id="reg-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -107,14 +127,16 @@ export default function RegisterForm() {
               required
               minLength={6}
               maxLength={128}
+              autoComplete="new-password"
             />
           </div>
 
           <div>
-            <label className="block text-sm text-gray-400 mb-1.5">
+            <label htmlFor="reg-confirm" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
               Confirm Password
             </label>
             <input
+              id="reg-confirm"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -123,26 +145,24 @@ export default function RegisterForm() {
               required
               minLength={6}
               maxLength={128}
+              autoComplete="new-password"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="ascend-cta-primary w-full"
           >
-            {loading ? (
-              <span className="animate-pulse">Creating character...</span>
-            ) : (
-              "🎮 Create Account & Personalize"
-            )}
+            <AscendIcon name="ui_check" size={16} />
+            {loading ? "Creating character..." : "Create Account & Personalize"}
           </button>
 
-          <p className="text-center text-sm text-gray-400 pt-1">
+          <p className="text-center text-sm text-[var(--muted)] pt-2 border-t border-[var(--border)]">
             Already have an account?{" "}
             <Link
               href="/login"
-              className="text-blue-400 hover:text-blue-300 font-semibold transition-colors"
+              className="text-[var(--accent)] hover:underline font-semibold"
             >
               Sign in
             </Link>

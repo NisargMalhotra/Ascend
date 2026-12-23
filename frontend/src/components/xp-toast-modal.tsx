@@ -1,6 +1,7 @@
 "use client";
 
 import { formatNumber } from "@/lib/utils";
+import AscendIcon, { getAchievementIconName, getRankIconName } from "./ascend-icon";
 import type { QuestCompleteResponse } from "@/lib/types";
 
 interface Props {
@@ -15,85 +16,111 @@ export default function QuestCompletionModal({ result, onClose }: Props) {
   const heading = result.already_completed
     ? "Already Recorded"
     : result.quest.section === "FRONTIER"
-    ? "Milestone Completed!"
+    ? "Milestone Completed"
     : isPartial
     ? `Progress Saved (${pct}%)`
-    : "Quest Completed!";
+    : "Quest Completed";
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] backdrop-blur-sm flex items-center justify-center p-4"
+      style={{ backgroundColor: "color-mix(in srgb, var(--bg) 78%, transparent)" }}
       role="dialog"
       aria-modal="true"
       aria-label={heading}
     >
-      <div className="card-glow w-full max-w-md space-y-4 border-cyan-500/40 shadow-2xl shadow-cyan-950/50">
-        <div className="text-center">
-          <div className="text-4xl mb-2">
-            {result.level_up
-              ? "🎉"
-              : result.rank_up
-              ? "👑"
-              : isPartial
-              ? "📈"
-              : "⚡"}
+      <div className="ascend-ledger w-full max-w-md p-6 space-y-4">
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center justify-center w-12 h-12 border border-[var(--accent)] bg-[var(--surface2)] text-[var(--accent)]">
+            <AscendIcon
+              name={
+                result.level_up
+                  ? "ach_level_10"
+                  : result.rank_up
+                  ? getRankIconName(result.new_rank)
+                  : isPartial
+                  ? "nav_progress"
+                  : "ui_check"
+              }
+              size={24}
+            />
           </div>
-          <h2 className="text-xl font-black text-white">{heading}</h2>
-          <p className="text-xs text-gray-400 mt-1">
+          <h2 className="font-display text-xl font-extrabold text-[var(--text)]">
+            {heading}
+          </h2>
+          <p className="text-xs text-[var(--muted)]">
             {result.quest.payload?.title ?? result.quest.topic_tag ?? "Quest"}
           </p>
         </div>
 
         {/* Real Total XP Breakdown */}
         {result.already_completed ? (
-          <div className="bg-gray-800/70 border border-gray-700 rounded-lg p-3 text-center text-sm text-gray-300">
+          <div className="bg-[var(--surface2)] border border-[var(--border)] p-3 text-center text-sm text-[var(--muted)]">
             No extra XP awarded — this progress was already logged.
           </div>
         ) : (
           <div className="space-y-2.5">
-            <div className="bg-cyan-950/40 border border-cyan-700/40 rounded-lg p-3.5 text-center">
-              <p className="text-[11px] uppercase tracking-wider text-cyan-300/80 font-semibold">
+            <div
+              className="border border-[var(--accent)] p-3.5 text-center"
+              style={{ backgroundColor: "color-mix(in srgb, var(--accent) 10%, var(--surface))" }}
+            >
+              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent)] font-bold">
                 {result.quest.section === "FRONTIER"
                   ? "Milestone & Quest XP"
                   : "Quest Total XP (Activity + Bonus)"}
               </p>
-              <p className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-cyan-200 mt-0.5">
+              <p className="font-mono text-3xl font-extrabold text-[var(--text)] mt-0.5 tabular-nums">
                 +{formatNumber(result.quest_total_xp)} XP
               </p>
               {result.quest.section !== "FRONTIER" && (
-                <p className="text-xs text-gray-400 mt-1">
-                  Activity: +{formatNumber(result.activity_xp_delta)} XP • Quest
-                  Bonus: +{formatNumber(result.quest_bonus_delta)} XP
+                <p className="font-mono text-[11px] text-[var(--muted)] mt-1 tabular-nums">
+                  Activity: +{formatNumber(result.activity_xp_delta)} XP • Quest Bonus: +
+                  {formatNumber(result.quest_bonus_delta)} XP
                 </p>
               )}
             </div>
 
             {result.daily_bonus_xp > 0 && (
-              <div className="bg-emerald-950/40 border border-emerald-600/40 rounded-lg p-3 flex items-center justify-between text-sm">
-                <span className="text-emerald-300 font-semibold">
-                  🔥 Daily All-Quests Bonus
+              <div
+                className="border border-[var(--success)] p-3 flex items-center justify-between text-sm"
+                style={{ backgroundColor: "color-mix(in srgb, var(--success) 10%, var(--surface))" }}
+              >
+                <span className="text-[var(--success)] font-semibold inline-flex items-center gap-1.5">
+                  <AscendIcon name="mom_7" size={14} />
+                  Daily All-Quests Bonus
                 </span>
-                <span className="text-emerald-200 font-black">
+                <span className="font-mono text-[var(--text)] font-extrabold tabular-nums">
                   +{formatNumber(result.daily_bonus_xp)} XP
                 </span>
               </div>
             )}
 
             {result.achievements_earned.length > 0 && (
-              <div className="bg-yellow-950/35 border border-yellow-600/40 rounded-lg p-3 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-yellow-300">
-                  <span>🏆 Achievements Unlocked</span>
-                  <span>+{formatNumber(result.achievements_xp)} XP</span>
+              <div
+                className="border border-[var(--warning)] p-3 space-y-2"
+                style={{ backgroundColor: "color-mix(in srgb, var(--warning) 10%, var(--surface))" }}
+              >
+                <div className="flex items-center justify-between font-mono text-[11px] font-bold text-[var(--warning)] uppercase">
+                  <span className="inline-flex items-center gap-1.5">
+                    <AscendIcon name="ach_rank_a" size={14} />
+                    Achievements Unlocked
+                  </span>
+                  <span className="tabular-nums">+{formatNumber(result.achievements_xp)} XP</span>
                 </div>
                 {result.achievements_earned.map((ach) => (
                   <div
                     key={ach.key}
-                    className="flex items-center justify-between text-sm text-yellow-100"
+                    className="flex items-center justify-between text-sm text-[var(--text)] gap-2"
                   >
-                    <span>
-                      {ach.icon} {ach.title}
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <AscendIcon
+                        name={getAchievementIconName(ach.icon || ach.key)}
+                        size={16}
+                        className="text-[var(--warning)]"
+                      />
+                      <span className="truncate">{ach.title}</span>
                     </span>
-                    <span className="text-xs font-bold text-yellow-300">
+                    <span className="font-mono text-xs font-bold text-[var(--warning)] tabular-nums flex-shrink-0">
                       +{formatNumber(ach.xp_reward)} XP
                     </span>
                   </div>
@@ -102,9 +129,9 @@ export default function QuestCompletionModal({ result, onClose }: Props) {
             )}
 
             {(result.daily_bonus_xp > 0 || result.achievements_xp > 0) && (
-              <div className="flex items-center justify-between text-xs text-gray-400 pt-1 px-1 border-t border-gray-800">
+              <div className="flex items-center justify-between text-xs text-[var(--muted)] pt-2 px-1 border-t border-[var(--border)]">
                 <span>Total added to Today&apos;s XP</span>
-                <span className="font-bold text-white">
+                <span className="font-mono font-extrabold text-[var(--text)] tabular-nums">
                   +{formatNumber(result.total_xp_gained)} XP
                 </span>
               </div>
@@ -113,20 +140,28 @@ export default function QuestCompletionModal({ result, onClose }: Props) {
         )}
 
         {result.level_up && (
-          <div className="bg-amber-500/15 border border-amber-500/40 rounded-lg p-2.5 text-center text-sm font-bold text-amber-300">
-            🆙 LEVEL UP → Level {result.new_level}
+          <div
+            className="border border-[var(--warning)] p-2.5 text-center font-display text-sm font-bold text-[var(--warning)] flex items-center justify-center gap-2"
+            style={{ backgroundColor: "color-mix(in srgb, var(--warning) 12%, var(--surface))" }}
+          >
+            <AscendIcon name="ach_level_5" size={16} />
+            LEVEL UP → Level {result.new_level}
           </div>
         )}
         {result.rank_up && (
-          <div className="bg-purple-500/15 border border-purple-500/40 rounded-lg p-2.5 text-center text-sm font-bold text-purple-300">
-            👑 RANK UP → Rank {result.new_rank}
+          <div
+            className="border border-[var(--accent2)] p-2.5 text-center font-display text-sm font-bold text-[var(--accent2)] flex items-center justify-center gap-2"
+            style={{ backgroundColor: "color-mix(in srgb, var(--accent2) 12%, var(--surface))" }}
+          >
+            <AscendIcon name={getRankIconName(result.new_rank)} size={16} />
+            RANK UP → Rank {result.new_rank}
           </div>
         )}
 
         <button
           type="button"
           onClick={onClose}
-          className="btn-primary w-full cursor-pointer"
+          className="ascend-cta-primary w-full"
         >
           Continue
         </button>

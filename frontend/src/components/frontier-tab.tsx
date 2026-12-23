@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { formatNumber, getAttributeIcon, getFrontierIcon } from "@/lib/utils";
+import { formatNumber } from "@/lib/utils";
+import AscendIcon, {
+  getAttributeIconName,
+  getFrontierIconName,
+} from "./ascend-icon";
 import type { FrontierOverviewResponse, UserQuest } from "@/lib/types";
 
 interface Props {
@@ -30,22 +34,21 @@ export default function FrontierTab({
       {/* Active Frontier Quests */}
       <div className="space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
+          <h2 className="font-mono text-[11px] font-bold text-[var(--accent2)] uppercase tracking-[0.14em]">
             Active Frontier Quests ({data.active.length} / {data.max_active})
           </h2>
-          <span className="text-xs text-purple-300">
-            Long-running (2–4 weeks) • High XP • Do not reset daily
+          <span className="font-mono text-[11px] text-[var(--muted)]">
+            2–4 weeks • High XP • Do not reset daily
           </span>
         </div>
 
         {data.active.length === 0 ? (
-          <div className="card text-center py-8 space-y-1">
-            <p className="text-gray-300 font-semibold text-sm">
+          <div className="ascend-panel text-center py-8 px-4 space-y-1">
+            <p className="text-[var(--text)] font-bold text-sm">
               No active Frontier quests yet
             </p>
-            <p className="text-xs text-gray-500">
-              Pick up to {data.max_active} ambitious quests below to explore
-              something new.
+            <p className="text-xs text-[var(--muted)]">
+              Pick up to {data.max_active} ambitious quests below to explore something new.
             </p>
           </div>
         ) : (
@@ -59,36 +62,38 @@ export default function FrontierTab({
               return (
                 <div
                   key={q.id}
-                  className="card border-l-4 border-l-purple-500 space-y-4"
+                  className="ascend-panel p-4 sm:p-5 border-l-4 border-l-[var(--accent2)] space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-lg">
-                          {getFrontierIcon(p.topic_tag ?? q.topic_tag, p.category)}
-                        </span>
-                        <h3 className="text-lg font-black text-white">
+                        <AscendIcon
+                          name={getFrontierIconName(p.topic_tag ?? q.topic_tag, p.category)}
+                          size={20}
+                          className="text-[var(--accent2)]"
+                        />
+                        <h3 className="font-display text-lg font-extrabold text-[var(--text)]">
                           {p.title || q.topic_tag}
                         </h3>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-500/30">
-                          {p.duration_days || 14} days
+                        <span className="ascend-chip text-[var(--accent2)] border-[var(--accent2)]">
+                          {p.duration_days || 14} DAYS
                         </span>
                       </div>
-                      <p className="text-xs text-gray-400">{p.description}</p>
-                      <p className="text-[11px] text-gray-500">
+                      <p className="text-xs text-[var(--muted)]">{p.description}</p>
+                      <p className="font-mono text-[11px] text-[var(--muted)]">
                         Due: {q.due_date}
                       </p>
                     </div>
 
-                    <div className="sm:text-right flex-shrink-0 bg-gray-800/60 border border-gray-700/60 rounded-lg px-3 py-2">
-                      <p className="text-base font-black text-purple-300">
+                    <div className="sm:text-right flex-shrink-0 bg-[var(--surface2)] border border-[var(--border)] px-3 py-2">
+                      <p className="font-mono text-base font-extrabold text-[var(--accent2)] tabular-nums">
                         {formatNumber(q.estimated_total_xp)} XP total
                       </p>
-                      <p className="text-[11px] text-gray-400">
-                        {formatNumber(q.milestone_xp_total)} milestones +{" "}
+                      <p className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+                        {formatNumber(q.milestone_xp_total)} ms +{" "}
                         {formatNumber(q.completion_bonus_xp)} bonus
                       </p>
-                      <p className="text-[11px] text-emerald-400 mt-0.5">
+                      <p className="font-mono text-[11px] text-[var(--success)] mt-0.5 tabular-nums">
                         Earned: {formatNumber(q.total_xp_earned)} XP
                       </p>
                     </div>
@@ -102,9 +107,14 @@ export default function FrontierTab({
                           ([attr, gain]) => (
                             <span
                               key={attr}
-                              className="text-xs bg-gray-800 border border-gray-700 rounded-full px-2.5 py-0.5 text-gray-200"
+                              className="ascend-chip py-1 px-2.5 text-[var(--text)]"
                             >
-                              {getAttributeIcon(attr)} +{gain} {attr}
+                              <AscendIcon
+                                name={getAttributeIconName(attr)}
+                                size={12}
+                                className="text-[var(--accent)]"
+                              />
+                              +{gain} {attr}
                             </span>
                           )
                         )}
@@ -113,13 +123,13 @@ export default function FrontierTab({
 
                   {/* Progress bar */}
                   <div className="space-y-1">
-                    <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+                    <div className="ascend-xp-rail">
                       <div
-                        className="h-full bg-gradient-to-r from-purple-600 to-pink-400 rounded-full transition-all duration-500"
+                        className="h-full bg-[var(--accent2)] transition-all duration-500"
                         style={{ width: `${Math.min(100, pct)}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-gray-500">
+                    <p className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
                       {q.progress} / {q.target} milestones ({pct}%)
                     </p>
                   </div>
@@ -131,39 +141,43 @@ export default function FrontierTab({
                       return (
                         <div
                           key={ms.index}
-                          className={`rounded-lg border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                            ms.completed
-                              ? "bg-emerald-950/25 border-emerald-700/40"
-                              : "bg-gray-800/45 border-gray-700/60"
-                          }`}
+                          className="border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          style={{
+                            borderColor: ms.completed ? "var(--success)" : "var(--border)",
+                            backgroundColor: ms.completed
+                              ? "color-mix(in srgb, var(--success) 8%, var(--surface2))"
+                              : "var(--surface2-a)",
+                          }}
                         >
                           <div className="space-y-0.5 min-w-0">
-                            <p className="text-sm font-bold text-white flex items-center gap-2">
-                              <span>{ms.completed ? "✅" : "◻️"}</span>
+                            <p className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
+                              <AscendIcon
+                                name={ms.completed ? "ui_check" : "ui_goal"}
+                                size={15}
+                                className={ms.completed ? "text-[var(--success)]" : "text-[var(--muted)]"}
+                              />
                               <span>
                                 {ms.index + 1}. {ms.title}
                               </span>
                             </p>
-                            <p className="text-xs text-gray-300">
-                              <span className="text-gray-400">Output:</span>{" "}
+                            <p className="text-xs text-[var(--text)]">
+                              <span className="text-[var(--muted)] font-semibold">Output:</span>{" "}
                               {ms.expected_output}
                             </p>
-                            <p className="text-[11px] text-gray-400">
+                            <p className="text-[11px] text-[var(--muted)]">
                               Done when: {ms.done_criteria}
                             </p>
                           </div>
                           <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 flex-shrink-0">
-                            <span className="text-xs font-bold text-cyan-400">
+                            <span className="font-mono text-xs font-bold text-[var(--accent)] tabular-nums">
                               +{formatNumber(ms.xp_reward)} XP
                             </span>
                             {!ms.completed && (
                               <button
                                 type="button"
                                 disabled={msBusy}
-                                onClick={() =>
-                                  onCompleteMilestone(q.id, ms.index)
-                                }
-                                className="btn-primary text-xs py-1.5 px-3 disabled:opacity-50 cursor-pointer"
+                                onClick={() => onCompleteMilestone(q.id, ms.index)}
+                                className="ascend-cta-primary min-h-[38px] text-xs py-1 px-3"
                               >
                                 {msBusy ? "Saving..." : "Complete"}
                               </button>
@@ -174,15 +188,15 @@ export default function FrontierTab({
                     })}
                   </div>
 
-                  {/* Swap before start */}
                   {swappable && data.available.length > 0 && (
                     <div className="pt-1 flex justify-end">
                       <button
                         type="button"
                         onClick={() => setSwappingQuest(q)}
-                        className="btn-secondary text-xs py-1.5 px-3 cursor-pointer"
+                        className="ascend-cta-secondary text-xs"
                       >
-                        🔄 Swap Before Starting
+                        <AscendIcon name="ui_swap" size={14} />
+                        Swap Before Starting
                       </button>
                     </div>
                   )}
@@ -196,64 +210,65 @@ export default function FrontierTab({
       {/* Available Frontier Quests */}
       <div className="space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
+          <h2 className="font-mono text-[11px] font-bold text-[var(--accent)] uppercase tracking-[0.14em]">
             Available Frontier Quests ({data.available.length})
           </h2>
           {atLimit && (
-            <span className="text-xs text-amber-300">
+            <span className="font-mono text-xs text-[var(--warning)]">
               Max {data.max_active} active — complete or swap one first.
             </span>
           )}
         </div>
 
         {data.available.length === 0 ? (
-          <div className="card text-center py-8 text-sm text-gray-500">
-            No additional novel Frontier quests match your current profile.
-            Update your goals or curiosities on Profile to unlock more.
+          <div className="ascend-panel text-center py-8 px-4 text-sm text-[var(--muted)]">
+            No additional novel Frontier quests match your current profile. Update your goals or curiosities on Profile to unlock more.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {data.available.map((fq) => {
               const isBusy = busyKey === `accept:${fq.key}`;
               return (
                 <div
                   key={fq.key}
-                  className="card flex flex-col justify-between gap-3 hover:border-purple-500/40 transition-colors"
+                  className="ascend-panel p-4 flex flex-col justify-between gap-3 hover:border-[var(--accent2)] transition-colors"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-2 min-w-0">
-                        <span className="text-lg">
-                          {getFrontierIcon(fq.topic_tag, fq.category)}
-                        </span>
+                        <AscendIcon
+                          name={getFrontierIconName(fq.topic_tag, fq.category)}
+                          size={19}
+                          className="text-[var(--accent2)] mt-0.5"
+                        />
                         <div className="min-w-0">
-                          <h3 className="font-bold text-white text-sm sm:text-base">
+                          <h3 className="font-display font-bold text-[var(--text)] text-sm sm:text-base leading-snug">
                             {fq.title}
                           </h3>
-                          <p className="text-[11px] text-gray-400">
-                            {fq.duration_days} days • {fq.milestones.length}{" "}
-                            milestones
+                          <p className="font-mono text-[11px] text-[var(--muted)]">
+                            {fq.duration_days}d • {fq.milestones.length} milestones
                           </p>
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-sm font-black text-purple-300">
+                        <p className="font-mono text-sm font-extrabold text-[var(--accent2)] tabular-nums">
                           {formatNumber(fq.total_xp)} XP
                         </p>
-                        <p className="text-[10px] text-gray-500">
-                          {formatNumber(fq.milestone_xp_total)} +{" "}
-                          {formatNumber(fq.xp_reward)} bonus
+                        <p className="font-mono text-[10px] text-[var(--muted)] tabular-nums">
+                          {formatNumber(fq.milestone_xp_total)} + {formatNumber(fq.xp_reward)}
                         </p>
                       </div>
                     </div>
-                    <p className="text-xs text-gray-300">{fq.description}</p>
+                    <p className="text-xs text-[var(--muted)]">{fq.description}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {Object.entries(fq.attribute_reward).map(([attr, gain]) => (
-                        <span
-                          key={attr}
-                          className="text-[11px] bg-gray-800 border border-gray-700 rounded-full px-2 py-0.5 text-gray-300"
-                        >
-                          {getAttributeIcon(attr)} +{gain} {attr}
+                        <span key={attr} className="ascend-chip text-[var(--text)]">
+                          <AscendIcon
+                            name={getAttributeIconName(attr)}
+                            size={11}
+                            className="text-[var(--accent)]"
+                          />
+                          +{gain} {attr}
                         </span>
                       ))}
                     </div>
@@ -262,7 +277,7 @@ export default function FrontierTab({
                     type="button"
                     disabled={atLimit || isBusy}
                     onClick={() => onAccept(fq.key)}
-                    className="btn-primary text-xs py-2 disabled:opacity-40 cursor-pointer"
+                    className="ascend-cta-primary w-full text-xs"
                   >
                     {isBusy
                       ? "Starting..."
@@ -280,17 +295,21 @@ export default function FrontierTab({
       {/* Swap Modal */}
       {swappingQuest && (
         <div
-          className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] backdrop-blur-sm flex items-center justify-center p-4"
+          style={{ backgroundColor: "color-mix(in srgb, var(--bg) 78%, transparent)" }}
           role="dialog"
           aria-modal="true"
           aria-label="Swap Frontier Quest"
         >
-          <div className="card-glow w-full max-w-lg max-h-[85vh] overflow-y-auto space-y-4">
+          <div className="ascend-ledger w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-4">
             <div>
-              <h3 className="text-lg font-black text-white">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent2)]">
+                Frontier Swap
+              </p>
+              <h3 className="font-display text-lg font-extrabold text-[var(--text)]">
                 Swap &ldquo;{swappingQuest.payload?.title}&rdquo;
               </h3>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <p className="text-xs text-[var(--muted)] mt-0.5">
                 Choose a replacement Frontier quest before starting.
               </p>
             </div>
@@ -301,16 +320,22 @@ export default function FrontierTab({
                 return (
                   <div
                     key={fq.key}
-                    className="bg-gray-800/60 border border-gray-700 rounded-lg p-3 flex items-center justify-between gap-3"
+                    className="bg-[var(--surface2)] border border-[var(--border)] p-3 flex items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-white truncate">
-                        {fq.title}
-                      </p>
-                      <p className="text-[11px] text-gray-400">
-                        {fq.duration_days}d • {formatNumber(fq.total_xp)} XP
-                        total
-                      </p>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <AscendIcon
+                        name={getFrontierIconName(fq.topic_tag, fq.category)}
+                        size={18}
+                        className="text-[var(--accent2)]"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[var(--text)] truncate">
+                          {fq.title}
+                        </p>
+                        <p className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+                          {fq.duration_days}d • {formatNumber(fq.total_xp)} XP total
+                        </p>
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -319,7 +344,7 @@ export default function FrontierTab({
                         await onSwap(swappingQuest.id, fq.key);
                         setSwappingQuest(null);
                       }}
-                      className="btn-primary text-xs py-1.5 px-3 flex-shrink-0 cursor-pointer disabled:opacity-50"
+                      className="ascend-cta-primary min-h-[38px] text-xs px-3 flex-shrink-0"
                     >
                       {isBusy ? "..." : "Pick"}
                     </button>
@@ -331,7 +356,7 @@ export default function FrontierTab({
             <button
               type="button"
               onClick={() => setSwappingQuest(null)}
-              className="btn-secondary w-full text-sm cursor-pointer"
+              className="ascend-cta-secondary w-full"
             >
               Cancel
             </button>

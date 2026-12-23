@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatNumber } from "@/lib/utils";
+import AscendIcon from "./ascend-icon";
 import type {
   ExerciseLogInput,
   ExerciseSetInput,
@@ -59,32 +60,34 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
 
   if (isRest) {
     return (
-      <div className="card border-indigo-700/40 bg-gradient-to-br from-gray-900/90 to-indigo-950/30 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
+      <div className="ascend-ledger p-5 space-y-4 border-l-4 border-l-[var(--accent2)]">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent2)] font-bold">
               Scheduled Rest Day
-            </span>
-            <h2 className="text-xl font-black text-white mt-1">
-              🛌 {payload.title || "Recovery & Rest Day"}
+            </p>
+            <h2 className="font-display text-xl font-extrabold text-[var(--text)] flex items-center gap-2">
+              <AscendIcon name="ui_rest" size={20} className="text-[var(--accent2)]" />
+              <span>{payload.title || "Recovery & Rest Day"}</span>
             </h2>
-            <p className="text-sm text-gray-300 mt-1">
+            <p className="text-sm text-[var(--muted)] mt-1">
               {payload.description ||
                 "Rest days never reduce your momentum. Let your muscles recover and come back fresh."}
             </p>
           </div>
-          <span className="text-xs bg-indigo-500/20 text-indigo-200 border border-indigo-500/30 px-2.5 py-1 rounded-full font-semibold flex-shrink-0">
-            Momentum Safe
+          <span className="ascend-chip text-[var(--accent2)] border-[var(--accent2)] py-1 px-2.5 self-start">
+            <AscendIcon name="ui_shield" size={11} />
+            MOMENTUM SAFE
           </span>
         </div>
 
         {(payload.warm_up?.length || 0) > 0 && (
-          <div className="bg-gray-800/50 rounded-lg p-3 space-y-1.5">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+          <div className="bg-[var(--surface2)] border border-[var(--border)] p-3.5 space-y-1.5">
+            <p className="font-mono text-[10px] font-bold text-[var(--accent)] uppercase tracking-[0.12em]">
               Optional Light Recovery
             </p>
             {payload.warm_up?.map((item, i) => (
-              <p key={i} className="text-sm text-gray-300">
+              <p key={i} className="text-sm text-[var(--text)]">
                 • {item}
               </p>
             ))}
@@ -98,7 +101,6 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
   const savedSet = new Set(savedExercises);
 
   const toggleExercise = (key: string) => {
-    // Already-saved exercises are locked so UI always matches saved XP on server.
     if (quest.completed || savedSet.has(key)) return;
     setChecked((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
@@ -222,62 +224,63 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
 
   return (
     <div className="space-y-4">
-      {/* Prominent Injury Guidance Alert when options are limited */}
       {(payload.limited_safe_options || payload.injury_guidance) && (
         <div
           role="alert"
-          className="rounded-xl border-2 border-amber-500/70 bg-amber-950/45 p-4 space-y-1.5"
+          className="border-2 border-[var(--warning)] p-4 space-y-1.5"
+          style={{ backgroundColor: "color-mix(in srgb, var(--warning) 12%, var(--surface))" }}
         >
-          <p className="text-sm font-black text-amber-300 flex items-center gap-2">
-            <span>⚠️</span>
+          <p className="text-sm font-extrabold text-[var(--warning)] flex items-center gap-2">
+            <AscendIcon name="ui_warning" size={16} />
             <span>Limited Safe Options — Adjusted Workout Focus</span>
           </p>
-          <p className="text-xs sm:text-sm text-amber-100 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--text)] leading-relaxed">
             {payload.injury_guidance}
           </p>
         </div>
       )}
 
-      {/* Main Gym Card */}
-      <div className="card space-y-4 border-l-4 border-l-red-500">
+      <div className="ascend-ledger p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg sm:text-xl font-black text-white">
-                🏋️ {payload.title || "Today's Workout"}
+              <AscendIcon name="cat_fitness" size={20} className="text-[var(--accent)]" />
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[var(--text)]">
+                {payload.title || "Today's Workout"}
               </h2>
               {payload.alternative_focus && (
-                <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                <span className="ascend-chip text-[var(--warning)] border-[var(--warning)]">
                   Safe Alternative
                 </span>
               )}
               {quest.completed && (
-                <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/40">
-                  ✓ Completed
+                <span className="ascend-chip text-[var(--success)] border-[var(--success)]">
+                  <AscendIcon name="ui_check" size={11} />
+                  COMPLETED
                 </span>
               )}
             </div>
-            <p className="text-xs sm:text-sm text-gray-400 mt-1">
+            <p className="text-xs sm:text-sm text-[var(--muted)] mt-1">
               {payload.description}
               {payload.estimated_minutes ? ` • ~${payload.estimated_minutes} min` : ""}
             </p>
             {payload.budget_note && (
-              <p className="text-xs text-cyan-300/90 mt-1">{payload.budget_note}</p>
+              <p className="font-mono text-[11px] text-[var(--accent)] mt-1">{payload.budget_note}</p>
             )}
           </div>
 
-          <div className="sm:text-right flex-shrink-0 bg-gray-800/60 border border-gray-700/60 rounded-lg px-3 py-2">
-            <p className="text-base sm:text-lg font-black text-cyan-400 leading-tight">
+          <div className="sm:text-right flex-shrink-0 bg-[var(--surface2)] border border-[var(--border)] px-3 py-2">
+            <p className="font-mono text-base sm:text-lg font-extrabold text-[var(--accent)] leading-tight tabular-nums">
               {quest.completed
                 ? `${formatNumber(quest.total_xp_earned)} XP earned`
                 : `~${formatNumber(quest.estimated_total_xp)} XP total`}
             </p>
-            <p className="text-[11px] text-gray-400">
+            <p className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
               {formatNumber(quest.estimated_activity_xp)} act +{" "}
               {formatNumber(quest.quest_bonus_xp)} bonus
             </p>
             {!quest.completed && quest.total_xp_earned > 0 && (
-              <p className="text-[11px] text-emerald-400 mt-0.5">
+              <p className="font-mono text-[11px] text-[var(--success)] mt-0.5 tabular-nums">
                 Already earned: {formatNumber(quest.total_xp_earned)} XP ({pct}%)
               </p>
             )}
@@ -286,17 +289,16 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
 
         {/* Progress Bar */}
         <div className="space-y-1">
-          <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+          <div className="ascend-xp-rail">
             <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                quest.completed
-                  ? "bg-green-500"
-                  : "bg-gradient-to-r from-red-500 to-amber-400"
-              }`}
-              style={{ width: `${Math.min(100, pct)}%` }}
+              className="h-full transition-all duration-500"
+              style={{
+                width: `${Math.min(100, pct)}%`,
+                backgroundColor: quest.completed ? "var(--success)" : "var(--accent)",
+              }}
             />
           </div>
-          <div className="flex justify-between text-[11px] text-gray-500">
+          <div className="flex justify-between font-mono text-[11px] text-[var(--muted)] tabular-nums">
             <span>Saved progress: {pct}%</span>
             {!quest.completed && (
               <span>
@@ -308,11 +310,12 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
 
         {/* Warm-up */}
         {(payload.warm_up?.length || 0) > 0 && (
-          <div className="bg-gray-800/45 border border-gray-800 rounded-lg p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-orange-300 mb-1.5">
-              🔥 Warm-Up ({payload.warmup_minutes ?? 5} min)
+          <div className="bg-[var(--surface2)] border border-[var(--border)] border-l-[3px] border-l-[var(--warning)] p-3">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--warning)] mb-1.5 flex items-center gap-1.5">
+              <AscendIcon name="gym_warmup" size={14} />
+              Warm-Up ({payload.warmup_minutes ?? 5} min)
             </p>
-            <ul className="space-y-1 text-xs text-gray-300">
+            <ul className="space-y-1 text-xs text-[var(--text)]">
               {payload.warm_up?.map((w, i) => (
                 <li key={i}>• {w}</li>
               ))}
@@ -330,75 +333,107 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
             return (
               <div
                 key={ex.key}
-                className={`rounded-xl border p-3.5 transition-colors ${
-                  isChecked
-                    ? "bg-emerald-950/20 border-emerald-600/50"
-                    : "bg-gray-800/40 border-gray-700/70"
-                }`}
+                className="border p-3.5 transition-colors"
+                style={{
+                  borderColor: isChecked ? "var(--success)" : "var(--border)",
+                  backgroundColor: isChecked
+                    ? "color-mix(in srgb, var(--success) 8%, var(--surface2))"
+                    : "var(--surface2-a)",
+                }}
               >
                 <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    id={`ex-${quest.id}-${ex.key}`}
-                    checked={isChecked}
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isChecked}
+                    aria-label={`Mark ${ex.name} done`}
                     disabled={quest.completed || isSaved || submitting}
-                    onChange={() => toggleExercise(ex.key)}
+                    onClick={() => toggleExercise(ex.key)}
                     title={isSaved ? "Already saved for XP" : undefined}
-                    className="mt-1 h-5 w-5 rounded border-gray-600 accent-emerald-500 cursor-pointer disabled:cursor-not-allowed flex-shrink-0"
-                  />
+                    className="mt-0.5 w-7 h-7 min-w-[28px] border-2 flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    style={{
+                      borderColor: isSaved
+                        ? "var(--success)"
+                        : isChecked
+                        ? "var(--accent)"
+                        : "var(--border)",
+                      backgroundColor: isSaved
+                        ? "var(--success)"
+                        : isChecked
+                        ? "var(--accent)"
+                        : "var(--bg)",
+                      color: isSaved || isChecked ? "var(--accent-fg)" : "transparent",
+                    }}
+                  >
+                    {isSaved ? (
+                      <AscendIcon name="ui_lock" size={14} />
+                    ) : isChecked ? (
+                      <AscendIcon name="ui_check" size={14} />
+                    ) : null}
+                  </button>
+
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <label
-                        htmlFor={`ex-${quest.id}-${ex.key}`}
-                        className={`font-bold text-sm sm:text-base text-white ${isSaved || quest.completed ? "cursor-default" : "cursor-pointer"}`}
+                      <span
+                        onClick={() => {
+                          if (!quest.completed && !isSaved && !submitting) {
+                            toggleExercise(ex.key);
+                          }
+                        }}
+                        className={`font-display font-bold text-sm sm:text-base text-[var(--text)] ${
+                          isSaved || quest.completed ? "cursor-default" : "cursor-pointer"
+                        }`}
                       >
                         {idx + 1}. {ex.name}
-                      </label>
+                      </span>
                       {isSaved && !quest.completed && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold border bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
-                          Saved
+                        <span className="ascend-chip text-[var(--success)] border-[var(--success)]">
+                          <AscendIcon name="ui_lock" size={10} />
+                          SAVED
                         </span>
                       )}
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
+                        className={`ascend-chip ${
                           ex.is_main_lift
-                            ? "bg-blue-500/15 text-blue-300 border-blue-500/30"
-                            : "bg-gray-700/50 text-gray-300 border-gray-600/50"
+                            ? "text-[var(--accent)] border-[var(--accent)]"
+                            : ""
                         }`}
                       >
-                        {ex.is_main_lift ? "Main Lift" : "Accessory"}
+                        {ex.is_main_lift ? "MAIN LIFT" : "ACCESSORY"}
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-cyan-300 font-medium">
-                      <span>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs font-semibold tabular-nums">
+                      <span className="text-[var(--accent)]">
                         {ex.sets} × {ex.reps}
                       </span>
                       {ex.suggested_weight_kg !== null &&
                         ex.suggested_weight_kg !== undefined && (
-                          <span className="text-amber-300">
+                          <span className="text-[var(--warning)]">
                             Target: {ex.suggested_weight_kg} kg
                           </span>
                         )}
                       {ex.rest_seconds > 0 && (
-                        <span className="text-gray-400">
+                        <span className="text-[var(--muted)]">
                           Rest {ex.rest_seconds}s
                         </span>
                       )}
-                      <span className="text-gray-400">RIR {ex.target_rir}</span>
+                      <span className="text-[var(--muted)]">RIR {ex.target_rir}</span>
                     </div>
 
-                    <p className="text-xs text-gray-300">{ex.effort_guidance}</p>
-                    <p className="text-[11px] text-gray-400 italic">
+                    <p className="text-xs text-[var(--text)]">{ex.effort_guidance}</p>
+                    <p className="text-[11px] text-[var(--muted)] italic">
                       {ex.progression_note}
                     </p>
 
-                    <div className="bg-gray-900/60 rounded-lg p-2.5 text-[11px] text-gray-300 space-y-1">
-                      <p className="font-semibold text-gray-400">Form cues:</p>
+                    <div className="bg-[var(--bg)] border border-[var(--border)] p-2.5 text-[11px] text-[var(--text)] space-y-1">
+                      <p className="font-mono uppercase tracking-[0.08em] font-bold text-[var(--muted)]">
+                        Form cues
+                      </p>
                       {ex.form_cues.map((cue, ci) => (
                         <p key={ci}>• {cue}</p>
                       ))}
-                      <p className="pt-1 text-amber-200/90">
+                      <p className="pt-1 text-[var(--warning)]">
                         <span className="font-semibold">Easier substitute:</span>{" "}
                         {ex.easier_substitute}
                       </p>
@@ -408,15 +443,15 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
                       <button
                         type="button"
                         onClick={() => toggleLogPanel(ex.key)}
-                        className="text-xs text-blue-400 hover:text-blue-300 font-semibold cursor-pointer"
+                        className="ascend-cta-secondary min-h-[38px] py-1 px-3 text-xs font-mono"
                       >
-                        {isOpen ? "▾ Hide set logger" : "▸ Log sets, reps & weight"}
+                        {isOpen ? "Hide set logger" : "Log sets, reps & weight"}
                       </button>
                     </div>
 
                     {isOpen && (
-                      <div className="mt-2 bg-gray-950/70 border border-gray-800 rounded-lg p-2.5 space-y-2">
-                        <div className="grid grid-cols-12 gap-1.5 text-[10px] uppercase text-gray-500 font-semibold px-0.5">
+                      <div className="mt-2 bg-[var(--bg)] border border-[var(--border)] p-3 space-y-2">
+                        <div className="grid grid-cols-12 gap-1.5 font-mono text-[10px] uppercase text-[var(--muted)] font-bold px-0.5">
                           <span className="col-span-2">Set</span>
                           <span className="col-span-4">Weight (kg)</span>
                           <span className="col-span-3">Reps</span>
@@ -428,7 +463,7 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
                             key={si}
                             className="grid grid-cols-12 gap-1.5 items-center"
                           >
-                            <span className="col-span-2 text-xs text-gray-400 font-semibold">
+                            <span className="col-span-2 font-mono text-xs text-[var(--muted)] font-semibold">
                               #{si + 1}
                             </span>
                             <input
@@ -441,7 +476,7 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
                               onChange={(e) =>
                                 updateSetField(ex.key, si, "weight_kg", e.target.value)
                               }
-                              className="col-span-4 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-xs text-white"
+                              className="col-span-4 input-field min-h-[38px] py-1 px-2 text-xs font-mono"
                             />
                             <input
                               type="number"
@@ -451,7 +486,7 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
                               onChange={(e) =>
                                 updateSetField(ex.key, si, "reps", e.target.value)
                               }
-                              className="col-span-3 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-xs text-white"
+                              className="col-span-3 input-field min-h-[38px] py-1 px-2 text-xs font-mono"
                             />
                             <input
                               type="number"
@@ -463,13 +498,13 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
                               onChange={(e) =>
                                 updateSetField(ex.key, si, "rir", e.target.value)
                               }
-                              className="col-span-2 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-xs text-white"
+                              className="col-span-2 input-field min-h-[38px] py-1 px-2 text-xs font-mono"
                             />
                             <button
                               type="button"
                               onClick={() => removeSetRow(ex.key, si)}
                               disabled={sets.length <= 1}
-                              className="col-span-1 text-gray-500 hover:text-red-400 text-xs disabled:opacity-30 cursor-pointer"
+                              className="col-span-1 min-h-[36px] text-[var(--muted)] hover:text-[var(--danger)] text-sm font-bold disabled:opacity-30 cursor-pointer"
                               aria-label="Remove set"
                             >
                               ×
@@ -479,7 +514,7 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
                         <button
                           type="button"
                           onClick={() => addSetRow(ex)}
-                          className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold cursor-pointer"
+                          className="font-mono text-xs text-[var(--accent)] hover:underline font-semibold cursor-pointer min-h-[34px]"
                         >
                           + Add set
                         </button>
@@ -494,11 +529,12 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
 
         {/* Cool-down */}
         {(payload.cool_down?.length || 0) > 0 && (
-          <div className="bg-gray-800/45 border border-gray-800 rounded-lg p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-300 mb-1.5">
-              🧊 Cool-Down ({payload.cooldown_minutes ?? 4} min)
+          <div className="bg-[var(--surface2)] border border-[var(--border)] border-l-[3px] border-l-[var(--accent)] p-3">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--accent)] mb-1.5 flex items-center gap-1.5">
+              <AscendIcon name="gym_cool" size={14} />
+              Cool-Down ({payload.cooldown_minutes ?? 4} min)
             </p>
-            <ul className="space-y-1 text-xs text-gray-300">
+            <ul className="space-y-1 text-xs text-[var(--text)]">
               {payload.cool_down?.map((c, i) => (
                 <li key={i}>• {c}</li>
               ))}
@@ -507,13 +543,22 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
         )}
 
         {/* Safety Note */}
-        <p className="text-[11px] text-gray-400 bg-gray-900/70 border border-gray-800 rounded-lg px-3 py-2">
-          🛡️ {payload.safety_note || "Stop immediately if you feel sharp pain, dizziness, or unusual discomfort."}
+        <p className="text-[11px] text-[var(--muted)] bg-[var(--bg)] border border-[var(--border)] px-3 py-2 flex items-center gap-2">
+          <AscendIcon name="ui_shield" size={14} className="text-[var(--accent)]" />
+          <span>
+            {payload.safety_note ||
+              "Stop immediately if you feel sharp pain, dizziness, or unusual discomfort."}
+          </span>
         </p>
 
         {formError && (
-          <div className="bg-red-900/30 border border-red-800 rounded-lg p-2.5 text-xs text-red-300">
-            {formError}
+          <div
+            role="alert"
+            className="border border-[var(--danger)] p-2.5 text-xs text-[var(--danger)] flex items-center gap-2"
+            style={{ backgroundColor: "color-mix(in srgb, var(--danger) 12%, var(--surface))" }}
+          >
+            <AscendIcon name="ui_warning" size={14} />
+            <span>{formError}</span>
           </div>
         )}
 
@@ -524,7 +569,7 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
               type="button"
               onClick={submitPartial}
               disabled={submitting || checked.length === 0}
-              className="btn-secondary flex-1 text-sm py-2.5 disabled:opacity-40 cursor-pointer"
+              className="ascend-cta-secondary flex-1 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {submitting
                 ? "Saving..."
@@ -534,9 +579,10 @@ export default function GymQuestCard({ quest, submitting, onSaveProgress }: Prop
               type="button"
               onClick={submitFull}
               disabled={submitting}
-              className="btn-primary flex-1 text-sm py-2.5 disabled:opacity-40 cursor-pointer"
+              className="ascend-cta-primary flex-1"
             >
-              {submitting ? "Saving..." : "✓ Complete Full Workout"}
+              <AscendIcon name="ui_check" size={16} />
+              {submitting ? "Saving..." : "Complete Full Workout"}
             </button>
           </div>
         )}

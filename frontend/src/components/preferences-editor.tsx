@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import ThemePicker from "./theme-picker";
+import AscendIcon, { type AscendIconName } from "./ascend-icon";
 import { resolveTheme, type ThemeKey } from "@/lib/themes";
 import type {
   ExperienceLevel,
@@ -37,13 +38,13 @@ const COMMON_TIMEZONES = [
   "Australia/Sydney",
 ];
 
-const STEPS = [
-  { id: 0, title: "Theme", icon: "🎨" },
-  { id: 1, title: "Goals & Time", icon: "🎯" },
-  { id: 2, title: "Academics", icon: "📚" },
-  { id: 3, title: "Gym Profile", icon: "🏋️" },
-  { id: 4, title: "Weekly Split", icon: "📅" },
-  { id: 5, title: "Hobbies & Interests", icon: "✨" },
+const STEPS: { id: number; title: string; icon: AscendIconName }[] = [
+  { id: 0, title: "Theme", icon: "ui_theme" },
+  { id: 1, title: "Goals & Time", icon: "ui_goal" },
+  { id: 2, title: "Academics", icon: "cat_study" },
+  { id: 3, title: "Gym Profile", icon: "cat_fitness" },
+  { id: 4, title: "Weekly Split", icon: "ui_calendar" },
+  { id: 5, title: "Hobbies", icon: "cat_hobby" },
 ];
 
 function slugify(value: string): string {
@@ -61,6 +62,35 @@ interface PreferencesEditorProps {
   onSave: (prefs: UserPreferences) => Promise<void>;
 }
 
+function Chip({
+  selected,
+  accentToken = "var(--accent)",
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  accentToken?: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="min-h-[40px] px-3 py-1.5 text-sm font-medium border transition-colors cursor-pointer"
+      style={{
+        borderColor: selected ? accentToken : "var(--border)",
+        backgroundColor: selected
+          ? `color-mix(in srgb, ${accentToken} 14%, var(--surface))`
+          : "var(--surface2)",
+        color: selected ? "var(--text)" : "var(--muted)",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function PreferencesEditor({
   catalog,
   initialPreferences,
@@ -74,7 +104,6 @@ export default function PreferencesEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // Form state initialized from existing prefs (or browser-detected tz)
   const detectedTz = useMemo(() => {
     try {
       return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -173,8 +202,7 @@ export default function PreferencesEditor({
   };
 
   const toggleCatalogSubject = (key: string, label: string) => {
-    const exists = subjects.some((s) => s.key === key);
-    if (exists) {
+    if (subjects.some((s) => s.key === key)) {
       setSubjects(subjects.filter((s) => s.key !== key));
     } else {
       setSubjects([
@@ -236,11 +264,9 @@ export default function PreferencesEditor({
 
   const toggleCatalogHobby = (key: string, label: string) => {
     setError("");
-    const exists = hobbies.some((h) => h.key === key);
-    if (exists) {
+    if (hobbies.some((h) => h.key === key)) {
       setHobbies(hobbies.filter((h) => h.key !== key));
     } else {
-      // Remove from dislikes if user actively selects it
       if (dislikes.includes(key)) {
         setDislikes(dislikes.filter((d) => d !== key));
       }
@@ -367,16 +393,12 @@ export default function PreferencesEditor({
       const dislikeSet = new Set(dislikes);
       const conflictHobby = hobbies.find((h) => dislikeSet.has(h.key));
       if (conflictHobby) {
-        setError(
-          `"${conflictHobby.label}" cannot be in both hobbies and dislikes.`
-        );
+        setError(`"${conflictHobby.label}" cannot be in both hobbies and dislikes.`);
         return false;
       }
       const conflictCuriosity = curiosities.find((c) => dislikeSet.has(c));
       if (conflictCuriosity) {
-        setError(
-          `"${conflictCuriosity}" cannot be in both curiosities and dislikes.`
-        );
+        setError(`"${conflictCuriosity}" cannot be in both curiosities and dislikes.`);
         return false;
       }
     }
@@ -417,34 +439,34 @@ export default function PreferencesEditor({
         theme: selectedTheme,
       });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to save preferences."
-      );
+      setError(err instanceof Error ? err.message : "Failed to save preferences.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 py-6 px-4">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
+    <div className="max-w-3xl mx-auto space-y-5 py-6 px-4">
+      <header className="ascend-panel px-5 py-4 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
+            {isEditing ? "Player Build Configuration" : "Onboarding Setup"}
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--text)] mt-0.5">
             {isEditing ? "Edit Your Build" : "Build Your Character"}
           </h1>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-[var(--muted)] text-xs sm:text-sm mt-1">
             {isEditing
               ? "Updating preferences changes future quests only. Your XP history stays untouched."
               : "Quests will match only what you pick here — no random guitar quests if you don't play guitar."}
           </p>
         </div>
         {isEditing && (
-          <Link href="/profile" className="btn-secondary text-sm flex-shrink-0">
+          <Link href="/profile" className="ascend-cta-secondary text-xs flex-shrink-0">
             Cancel
           </Link>
         )}
-      </div>
+      </header>
 
       {/* Stepper */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -460,35 +482,49 @@ export default function PreferencesEditor({
                   setStep(s.id);
                 }
               }}
-              className={`rounded-lg border px-2 py-2.5 text-center transition-all cursor-pointer ${
-                isCurrent
-                  ? "bg-blue-600/20 border-blue-500 text-blue-300"
+              className="min-h-[54px] border px-2 py-2 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer"
+              style={{
+                borderColor: isCurrent
+                  ? "var(--accent)"
                   : isDone
-                  ? "bg-gray-900 border-cyan-800 text-cyan-300"
-                  : "bg-gray-900/60 border-gray-800 text-gray-500 hover:border-gray-700"
-              }`}
+                  ? "var(--accent2)"
+                  : "var(--border)",
+                backgroundColor: isCurrent
+                  ? "color-mix(in srgb, var(--accent) 14%, var(--surface))"
+                  : "var(--surface-a)",
+                color: isCurrent
+                  ? "var(--accent)"
+                  : isDone
+                  ? "var(--text)"
+                  : "var(--muted)",
+              }}
             >
-              <div className="text-base">{s.icon}</div>
-              <div className="text-xs font-semibold hidden sm:block mt-0.5 truncate">
+              <AscendIcon name={s.icon} size={17} />
+              <span className="font-mono text-[10px] font-bold hidden sm:block truncate max-w-full">
                 {s.title}
-              </div>
+              </span>
             </button>
           );
         })}
       </div>
 
       {error && (
-        <div className="bg-red-900/30 border border-red-800 rounded-lg p-3 text-red-300 text-sm">
-          {error}
+        <div
+          role="alert"
+          className="border border-[var(--danger)] p-3 text-[var(--danger)] text-sm flex items-center gap-2"
+          style={{ backgroundColor: "color-mix(in srgb, var(--danger) 12%, var(--surface))" }}
+        >
+          <AscendIcon name="ui_warning" size={16} />
+          <span>{error}</span>
         </div>
       )}
 
       {/* Step Body */}
-      <div className="card space-y-6">
+      <div className="ascend-ledger p-5 sm:p-6 space-y-5">
         {step === 0 && (
           <div className="space-y-4">
             <div>
-              <h2 className="font-display text-lg font-bold text-[var(--text)] mb-1">
+              <h2 className="font-display text-lg font-extrabold text-[var(--text)] mb-1">
                 Choose Your World Theme
               </h2>
               <p className="text-xs text-[var(--muted)]">
@@ -506,44 +542,37 @@ export default function PreferencesEditor({
         {step === 1 && (
           <>
             <div>
-              <h2 className="text-lg font-bold text-white mb-1">
-                Goals & Daily Time
+              <h2 className="font-display text-lg font-extrabold text-[var(--text)] mb-1">
+                Goals &amp; Daily Time
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-[var(--muted)]">
                 Choose what you are working toward and how much time you have on a normal day.
               </p>
             </div>
 
             <div>
-              <label className="block text-sm text-gray-300 font-medium mb-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-2">
                 Main Goals
-              </label>
+              </p>
               <div className="flex flex-wrap gap-2">
-                {catalog.goals.map((g) => {
-                  const selected = goals.includes(g.key);
-                  return (
-                    <button
-                      key={g.key}
-                      type="button"
-                      onClick={() => toggleStringItem(setGoals, g.key)}
-                      className={`px-3 py-2 rounded-lg text-sm border transition-all cursor-pointer ${
-                        selected
-                          ? "bg-blue-600/20 border-blue-500 text-blue-200"
-                          : "bg-gray-800/70 border-gray-700 text-gray-400 hover:border-gray-500"
-                      }`}
-                    >
-                      {g.label}
-                    </button>
-                  );
-                })}
+                {catalog.goals.map((g) => (
+                  <Chip
+                    key={g.key}
+                    selected={goals.includes(g.key)}
+                    onClick={() => toggleStringItem(setGoals, g.key)}
+                  >
+                    {g.label}
+                  </Chip>
+                ))}
               </div>
             </div>
 
             <div>
-              <label className="block text-sm text-gray-300 font-medium mb-1.5">
+              <label htmlFor="pref-identity" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
                 Who do you want to become?
               </label>
               <textarea
+                id="pref-identity"
                 value={identityTarget}
                 onChange={(e) => setIdentityTarget(e.target.value)}
                 rows={3}
@@ -555,10 +584,11 @@ export default function PreferencesEditor({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-gray-300 font-medium mb-1.5">
+                <label htmlFor="pref-daily-min" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
                   Daily Time Available (minutes)
                 </label>
                 <input
+                  id="pref-daily-min"
                   type="number"
                   min={15}
                   max={600}
@@ -566,20 +596,21 @@ export default function PreferencesEditor({
                   onChange={(e) =>
                     setDailyTimeMinutes(parseInt(e.target.value, 10) || 15)
                   }
-                  className="input-field w-full"
+                  className="input-field w-full font-mono"
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-[var(--muted)] mt-1">
                   Today&apos;s generated quests will fit inside this budget.
                 </p>
               </div>
               <div>
-                <label className="block text-sm text-gray-300 font-medium mb-1.5">
+                <label htmlFor="pref-tz" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
                   Local Timezone
                 </label>
                 <select
+                  id="pref-tz"
                   value={timezone}
                   onChange={(e) => setTimezone(e.target.value)}
-                  className="input-field w-full"
+                  className="input-field w-full font-mono"
                 >
                   {timezoneChoices.map((tz) => (
                     <option key={tz} value={tz}>
@@ -587,7 +618,7 @@ export default function PreferencesEditor({
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-[var(--muted)] mt-1">
                   Used for your weekday gym split and daily reset.
                 </p>
               </div>
@@ -598,50 +629,41 @@ export default function PreferencesEditor({
         {step === 2 && (
           <>
             <div>
-              <h2 className="text-lg font-bold text-white mb-1">
-                Academic Subjects & Targets
+              <h2 className="font-display text-lg font-extrabold text-[var(--text)] mb-1">
+                Academic Subjects &amp; Targets
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-[var(--muted)]">
                 Pick subjects you actually study. For custom subjects, include your level and goal so quests stay concrete.
               </p>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {catalog.academic_subjects.map((opt) => {
-                const selected = subjects.some((s) => s.key === opt.key);
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => toggleCatalogSubject(opt.key, opt.label)}
-                    className={`px-3 py-2 rounded-lg text-sm border transition-all cursor-pointer ${
-                      selected
-                        ? "bg-blue-600/20 border-blue-500 text-blue-200"
-                        : "bg-gray-800/70 border-gray-700 text-gray-400 hover:border-gray-500"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+              {catalog.academic_subjects.map((opt) => (
+                <Chip
+                  key={opt.key}
+                  selected={subjects.some((s) => s.key === opt.key)}
+                  onClick={() => toggleCatalogSubject(opt.key, opt.label)}
+                >
+                  {opt.label}
+                </Chip>
+              ))}
             </div>
 
-            {/* Selected subjects config */}
             {subjects.length > 0 && (
               <div className="space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
                   Selected Subjects ({subjects.length})
                 </h3>
                 {subjects.map((subj) => (
                   <div
                     key={subj.key}
-                    className="bg-gray-800/50 border border-gray-700 rounded-lg p-3 space-y-2"
+                    className="bg-[var(--surface2)] border border-[var(--border)] p-3 space-y-2"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-white text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--text)] text-sm">
                         {subj.label}
                         {subj.is_custom && (
-                          <span className="ml-2 text-xs text-cyan-400">
+                          <span className="ml-2 font-mono text-[10px] text-[var(--accent)] uppercase">
                             custom
                           </span>
                         )}
@@ -651,7 +673,7 @@ export default function PreferencesEditor({
                         onClick={() =>
                           setSubjects(subjects.filter((s) => s.key !== subj.key))
                         }
-                        className="text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                        className="font-mono text-xs text-[var(--danger)] hover:underline cursor-pointer"
                       >
                         Remove
                       </button>
@@ -698,9 +720,8 @@ export default function PreferencesEditor({
               </div>
             )}
 
-            {/* Add custom subject */}
-            <div className="bg-gray-900 border border-dashed border-gray-700 rounded-lg p-4 space-y-3">
-              <h3 className="text-sm font-semibold text-gray-200">
+            <div className="bg-[var(--surface2)] border border-dashed border-[var(--border)] p-4 space-y-3">
+              <h3 className="font-display text-sm font-bold text-[var(--text)]">
                 Add a Custom Subject
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -732,7 +753,7 @@ export default function PreferencesEditor({
                 placeholder="What do you want to achieve? (required)"
                 className="input-field py-2 text-sm w-full"
               />
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={customSubjectTarget}
@@ -743,7 +764,7 @@ export default function PreferencesEditor({
                 <button
                   type="button"
                   onClick={addCustomSubject}
-                  className="btn-secondary text-sm cursor-pointer"
+                  className="ascend-cta-secondary text-sm"
                 >
                   + Add
                 </button>
@@ -755,22 +776,29 @@ export default function PreferencesEditor({
         {step === 3 && (
           <>
             <div>
-              <h2 className="text-lg font-bold text-white mb-1">Gym Profile</h2>
-              <p className="text-xs text-gray-400">
+              <h2 className="font-display text-lg font-extrabold text-[var(--text)] mb-1">
+                Gym Profile
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
                 Workouts match your experience, equipment, session length, and reported limitations.
               </p>
             </div>
 
-            <div className="bg-amber-950/30 border border-amber-700/50 rounded-lg p-3 text-xs text-amber-200">
-              ⚠️ {catalog.safety_note}
+            <div
+              className="border border-[var(--warning)] p-3 text-xs text-[var(--text)] flex items-start gap-2"
+              style={{ backgroundColor: "color-mix(in srgb, var(--warning) 10%, var(--surface))" }}
+            >
+              <AscendIcon name="ui_shield" size={16} className="text-[var(--warning)] mt-0.5" />
+              <span>{catalog.safety_note}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-gray-300 font-medium mb-1.5">
+                <label htmlFor="pref-gym-exp" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
                   Experience Level
                 </label>
                 <select
+                  id="pref-gym-exp"
                   value={gymExperience}
                   onChange={(e) =>
                     setGymExperience(e.target.value as ExperienceLevel)
@@ -784,17 +812,18 @@ export default function PreferencesEditor({
                   ))}
                 </select>
                 {gymExperience === "beginner" && (
-                  <p className="text-xs text-cyan-400 mt-1">
+                  <p className="text-xs text-[var(--accent)] mt-1">
                     Beginners receive conservative volume and never get max-effort lifts.
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-sm text-gray-300 font-medium mb-1.5">
+                <label htmlFor="pref-gym-goal" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
                   Training Goal
                 </label>
                 <select
+                  id="pref-gym-goal"
                   value={gymGoal}
                   onChange={(e) => setGymGoal(e.target.value as GymGoal)}
                   className="input-field w-full"
@@ -808,10 +837,11 @@ export default function PreferencesEditor({
               </div>
 
               <div>
-                <label className="block text-sm text-gray-300 font-medium mb-1.5">
+                <label htmlFor="pref-gym-days" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
                   Target Days per Week
                 </label>
                 <input
+                  id="pref-gym-days"
                   type="number"
                   min={1}
                   max={7}
@@ -821,15 +851,16 @@ export default function PreferencesEditor({
                       Math.max(1, Math.min(7, parseInt(e.target.value, 10) || 1))
                     )
                   }
-                  className="input-field w-full"
+                  className="input-field w-full font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-sm text-gray-300 font-medium mb-1.5">
+                <label htmlFor="pref-gym-len" className="block font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-1.5">
                   Session Length (minutes)
                 </label>
                 <input
+                  id="pref-gym-len"
                   type="number"
                   min={15}
                   max={180}
@@ -837,65 +868,47 @@ export default function PreferencesEditor({
                   onChange={(e) =>
                     setGymSessionMinutes(parseInt(e.target.value, 10) || 45)
                   }
-                  className="input-field w-full"
+                  className="input-field w-full font-mono"
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-[var(--muted)] mt-1">
                   Must fit within your {dailyTimeMinutes} min daily budget.
                 </p>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm text-gray-300 font-medium mb-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-2">
                 Available Equipment
-              </label>
+              </p>
               <div className="flex flex-wrap gap-2">
-                {catalog.equipment.map((eq) => {
-                  const selected = equipment.includes(eq.key);
-                  return (
-                    <button
-                      key={eq.key}
-                      type="button"
-                      onClick={() =>
-                        toggleStringItem(setEquipment, eq.key)
-                      }
-                      className={`px-3 py-2 rounded-lg text-sm border transition-all cursor-pointer ${
-                        selected
-                          ? "bg-red-600/20 border-red-500 text-red-200"
-                          : "bg-gray-800/70 border-gray-700 text-gray-400 hover:border-gray-500"
-                      }`}
-                    >
-                      {eq.label}
-                    </button>
-                  );
-                })}
+                {catalog.equipment.map((eq) => (
+                  <Chip
+                    key={eq.key}
+                    selected={equipment.includes(eq.key)}
+                    accentToken="var(--accent)"
+                    onClick={() => toggleStringItem(setEquipment, eq.key)}
+                  >
+                    {eq.label}
+                  </Chip>
+                ))}
               </div>
             </div>
 
             <div>
-              <label className="block text-sm text-gray-300 font-medium mb-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] mb-2">
                 Injuries or Limitations (optional)
-              </label>
+              </p>
               <div className="flex flex-wrap gap-2">
-                {catalog.injuries.map((inj) => {
-                  const selected = injuries.includes(inj.key);
-                  return (
-                    <button
-                      key={inj.key}
-                      type="button"
-                      onClick={() =>
-                        toggleStringItem(setInjuries, inj.key)
-                      }
-                      className={`px-3 py-2 rounded-lg text-sm border transition-all cursor-pointer ${
-                        selected
-                          ? "bg-amber-600/20 border-amber-500 text-amber-200"
-                          : "bg-gray-800/70 border-gray-700 text-gray-400 hover:border-gray-500"
-                      }`}
-                    >
-                      {inj.label}
-                    </button>
-                  );
-                })}
+                {catalog.injuries.map((inj) => (
+                  <Chip
+                    key={inj.key}
+                    selected={injuries.includes(inj.key)}
+                    accentToken="var(--warning)"
+                    onClick={() => toggleStringItem(setInjuries, inj.key)}
+                  >
+                    {inj.label}
+                  </Chip>
+                ))}
               </div>
             </div>
           </>
@@ -904,21 +917,21 @@ export default function PreferencesEditor({
         {step === 4 && (
           <>
             <div>
-              <h2 className="text-lg font-bold text-white mb-1">
+              <h2 className="font-display text-lg font-extrabold text-[var(--text)] mb-1">
                 Weekly Muscle Split
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-[var(--muted)]">
                 Customize each day using your local timezone ({timezone}). Rest days never reduce momentum.
               </p>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {WEEKDAY_LABELS.map((day) => (
                 <div
                   key={day.key}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gray-800/40 border border-gray-700 rounded-lg p-3"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[var(--surface2)] border border-[var(--border)] p-3"
                 >
-                  <span className="font-semibold text-gray-200 w-32">
+                  <span className="font-display font-bold text-[var(--text)] w-32 text-sm">
                     {day.label}
                   </span>
                   <select
@@ -941,13 +954,13 @@ export default function PreferencesEditor({
               ))}
             </div>
 
-            <p className="text-xs text-gray-400">
+            <p className="font-mono text-xs text-[var(--muted)]">
               Configured training days:{" "}
-              <span className="text-cyan-400 font-semibold">
+              <span className="text-[var(--accent)] font-bold">
                 {nonRestDaysCount} / 7
               </span>{" "}
               (Rest days:{" "}
-              <span className="text-green-400 font-semibold">
+              <span className="text-[var(--success)] font-bold">
                 {7 - nonRestDaysCount}
               </span>
               )
@@ -958,37 +971,29 @@ export default function PreferencesEditor({
         {step === 5 && (
           <>
             <div>
-              <h2 className="text-lg font-bold text-white mb-1">
-                Hobbies, Curiosities & Dislikes
+              <h2 className="font-display text-lg font-extrabold text-[var(--text)] mb-1">
+                Hobbies, Curiosities &amp; Dislikes
               </h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-[var(--muted)]">
                 Daily hobby quests only use hobbies you pick here. Frontier quests explore your curiosities and never touch your dislikes.
               </p>
             </div>
 
-            {/* Hobbies */}
             <div className="space-y-3">
-              <label className="block text-sm text-gray-300 font-medium">
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Hobbies You Actually Have
-              </label>
+              </p>
               <div className="flex flex-wrap gap-2">
-                {catalog.hobbies.map((opt) => {
-                  const selected = hobbies.some((h) => h.key === opt.key);
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => toggleCatalogHobby(opt.key, opt.label)}
-                      className={`px-3 py-2 rounded-lg text-sm border transition-all cursor-pointer ${
-                        selected
-                          ? "bg-purple-600/20 border-purple-500 text-purple-200"
-                          : "bg-gray-800/70 border-gray-700 text-gray-400 hover:border-gray-500"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+                {catalog.hobbies.map((opt) => (
+                  <Chip
+                    key={opt.key}
+                    selected={hobbies.some((h) => h.key === opt.key)}
+                    accentToken="var(--accent2)"
+                    onClick={() => toggleCatalogHobby(opt.key, opt.label)}
+                  >
+                    {opt.label}
+                  </Chip>
+                ))}
               </div>
 
               {hobbies.length > 0 && (
@@ -996,13 +1001,13 @@ export default function PreferencesEditor({
                   {hobbies.map((h) => (
                     <div
                       key={h.key}
-                      className="bg-gray-800/50 border border-gray-700 rounded-lg p-3 space-y-2"
+                      className="bg-[var(--surface2)] border border-[var(--border)] p-3 space-y-2"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-white text-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--text)] text-sm">
                           {h.label}
                           {h.is_custom && (
-                            <span className="ml-2 text-xs text-cyan-400">
+                            <span className="ml-2 font-mono text-[10px] text-[var(--accent)] uppercase">
                               custom
                             </span>
                           )}
@@ -1012,7 +1017,7 @@ export default function PreferencesEditor({
                           onClick={() =>
                             setHobbies(hobbies.filter((x) => x.key !== h.key))
                           }
-                          className="text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                          className="font-mono text-xs text-[var(--danger)] hover:underline cursor-pointer"
                         >
                           Remove
                         </button>
@@ -1052,9 +1057,8 @@ export default function PreferencesEditor({
                 </div>
               )}
 
-              {/* Add custom hobby */}
-              <div className="bg-gray-900 border border-dashed border-gray-700 rounded-lg p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-gray-200">
+              <div className="bg-[var(--surface2)] border border-dashed border-[var(--border)] p-4 space-y-3">
+                <h3 className="font-display text-sm font-bold text-[var(--text)]">
                   Add a Custom Hobby
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1079,7 +1083,7 @@ export default function PreferencesEditor({
                     ))}
                   </select>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
                     value={customHobbyGoal}
@@ -1090,7 +1094,7 @@ export default function PreferencesEditor({
                   <button
                     type="button"
                     onClick={addCustomHobby}
-                    className="btn-secondary text-sm cursor-pointer"
+                    className="ascend-cta-secondary text-sm"
                   >
                     + Add
                   </button>
@@ -1098,36 +1102,28 @@ export default function PreferencesEditor({
               </div>
             </div>
 
-            {/* Curiosities */}
-            <div className="space-y-2 border-t border-gray-800 pt-4">
-              <label className="block text-sm text-gray-300 font-medium">
+            <div className="space-y-2 border-t border-[var(--border)] pt-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 New Things You&apos;re Curious to Try (Frontier Quests)
-              </label>
+              </p>
               <div className="flex flex-wrap gap-2">
-                {catalog.curiosities.map((opt) => {
-                  const selected = curiosities.includes(opt.key);
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => {
-                        if (!selected && dislikes.includes(opt.key)) {
-                          setDislikes(dislikes.filter((d) => d !== opt.key));
-                        }
-                        toggleStringItem(setCuriosities, opt.key);
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-sm border transition-all cursor-pointer ${
-                        selected
-                          ? "bg-cyan-600/20 border-cyan-500 text-cyan-200"
-                          : "bg-gray-800/70 border-gray-700 text-gray-400 hover:border-gray-500"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+                {catalog.curiosities.map((opt) => (
+                  <Chip
+                    key={opt.key}
+                    selected={curiosities.includes(opt.key)}
+                    accentToken="var(--accent)"
+                    onClick={() => {
+                      if (!curiosities.includes(opt.key) && dislikes.includes(opt.key)) {
+                        setDislikes(dislikes.filter((d) => d !== opt.key));
+                      }
+                      toggleStringItem(setCuriosities, opt.key);
+                    }}
+                  >
+                    {opt.label}
+                  </Chip>
+                ))}
               </div>
-              <div className="flex gap-2 pt-1">
+              <div className="flex flex-col sm:flex-row gap-2 pt-1">
                 <input
                   type="text"
                   value={customCuriosity}
@@ -1138,51 +1134,43 @@ export default function PreferencesEditor({
                 <button
                   type="button"
                   onClick={addCustomCuriosity}
-                  className="btn-secondary text-sm cursor-pointer"
+                  className="ascend-cta-secondary text-sm"
                 >
                   + Add
                 </button>
               </div>
             </div>
 
-            {/* Dislikes */}
-            <div className="space-y-2 border-t border-gray-800 pt-4">
-              <label className="block text-sm text-gray-300 font-medium">
+            <div className="space-y-2 border-t border-[var(--border)] pt-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Things You Dislike (strictly excluded everywhere)
-              </label>
+              </p>
               <div className="flex flex-wrap gap-2">
-                {catalog.dislikes.map((opt) => {
-                  const selected = dislikes.includes(opt.key);
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => {
-                        if (
-                          !selected &&
-                          (hobbies.some((h) => h.key === opt.key) ||
-                            curiosities.includes(opt.key))
-                        ) {
-                          setError(
-                            `Remove "${opt.label}" from hobbies/curiosities before adding to dislikes.`
-                          );
-                          return;
-                        }
-                        setError("");
-                        toggleStringItem(setDislikes, opt.key);
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-sm border transition-all cursor-pointer ${
-                        selected
-                          ? "bg-red-900/40 border-red-500 text-red-200"
-                          : "bg-gray-800/70 border-gray-700 text-gray-400 hover:border-gray-500"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+                {catalog.dislikes.map((opt) => (
+                  <Chip
+                    key={opt.key}
+                    selected={dislikes.includes(opt.key)}
+                    accentToken="var(--danger)"
+                    onClick={() => {
+                      if (
+                        !dislikes.includes(opt.key) &&
+                        (hobbies.some((h) => h.key === opt.key) ||
+                          curiosities.includes(opt.key))
+                      ) {
+                        setError(
+                          `Remove "${opt.label}" from hobbies/curiosities before adding to dislikes.`
+                        );
+                        return;
+                      }
+                      setError("");
+                      toggleStringItem(setDislikes, opt.key);
+                    }}
+                  >
+                    {opt.label}
+                  </Chip>
+                ))}
               </div>
-              <div className="flex gap-2 pt-1">
+              <div className="flex flex-col sm:flex-row gap-2 pt-1">
                 <input
                   type="text"
                   value={customDislike}
@@ -1193,7 +1181,7 @@ export default function PreferencesEditor({
                 <button
                   type="button"
                   onClick={addCustomDislike}
-                  className="btn-secondary text-sm cursor-pointer"
+                  className="ascend-cta-secondary text-sm"
                 >
                   + Add
                 </button>
@@ -1212,21 +1200,17 @@ export default function PreferencesEditor({
             setStep((s) => Math.max(0, s - 1));
           }}
           disabled={step === 0}
-          className="btn-secondary disabled:opacity-40 cursor-pointer"
+          className="ascend-cta-secondary disabled:opacity-40"
         >
           ← Back
         </button>
 
-        <span className="text-xs text-[var(--muted)]">
+        <span className="font-mono text-xs text-[var(--muted)]">
           Step {step + 1} of {STEPS.length}
         </span>
 
         {step < 5 ? (
-          <button
-            type="button"
-            onClick={handleNext}
-            className="btn-primary cursor-pointer"
-          >
+          <button type="button" onClick={handleNext} className="ascend-cta-primary">
             Next →
           </button>
         ) : (
@@ -1234,13 +1218,14 @@ export default function PreferencesEditor({
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="btn-primary disabled:opacity-50 cursor-pointer"
+            className="ascend-cta-primary"
           >
+            <AscendIcon name="ui_check" size={16} />
             {saving
               ? "Saving..."
               : isEditing
               ? "Save Preferences"
-              : "⚔️ Finish & Enter Dashboard"}
+              : "Finish & Enter Dashboard"}
           </button>
         )}
       </div>

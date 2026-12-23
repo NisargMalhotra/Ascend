@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import LivingBackground from "@/components/living-background";
 import PreferencesEditor from "@/components/preferences-editor";
+import AscendIcon from "@/components/ascend-icon";
 import type { OnboardingCatalog, UserPreferences } from "@/lib/types";
 
 function OnboardingContent() {
@@ -58,12 +59,14 @@ function OnboardingContent() {
 
   if (isLoading || !user || (!catalog && !error)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-950">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
         <div className="text-center">
-          <h1 className="text-3xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300 animate-pulse">
+          <h1 className="font-display text-3xl font-extrabold tracking-[0.22em] text-[var(--accent)] animate-pulse">
             ASCEND
           </h1>
-          <p className="text-gray-500 mt-2 text-sm">Loading setup...</p>
+          <p className="font-mono text-xs text-[var(--muted)] mt-2">
+            Loading setup...
+          </p>
         </div>
       </div>
     );
@@ -71,15 +74,16 @@ function OnboardingContent() {
 
   if (error || !catalog || !prefs) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-950 px-4">
-        <div className="card max-w-md text-center space-y-3">
-          <p className="text-red-300 text-sm">
-            {error || "Unable to load setup."}
-          </p>
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] px-4">
+        <div className="ascend-ledger p-6 max-w-md w-full text-center space-y-4">
+          <div className="flex items-center justify-center gap-2 text-[var(--danger)] text-sm">
+            <AscendIcon name="ui_warning" size={18} />
+            <span>{error || "Unable to load setup."}</span>
+          </div>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="btn-primary cursor-pointer"
+            className="ascend-cta-primary"
           >
             Retry
           </button>
@@ -89,8 +93,8 @@ function OnboardingContent() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg)]">
-      <LivingBackground />
+    <div className="relative min-h-screen bg-[var(--bg)] overflow-x-hidden">
+      <LivingBackground layout="full" />
       <div className="relative z-10">
         <PreferencesEditor
           catalog={catalog}
@@ -107,7 +111,7 @@ export default function OnboardingPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-gray-950 text-gray-500 text-sm">
+        <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] font-mono text-[var(--muted)] text-sm">
           Loading setup...
         </div>
       }

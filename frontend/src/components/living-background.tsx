@@ -24,24 +24,59 @@ function makeSeededRand(seedInit: number): () => number {
   };
 }
 
+const STRIP_MIN_WIDTH = 1360;
+
+function hexToRgb(hex: string): string {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `${r},${g},${b}`;
+}
+
+export function getArtStripWidth(vw: number): number {
+  if (vw < STRIP_MIN_WIDTH) return 0;
+  return Math.round(Math.min(440, Math.max(300, vw * 0.225)));
+}
+
 function computeCoverTransform(
   vw: number,
   vh: number,
   sw: number,
   sh: number,
-  bgPos: "right center" | "left center" | "center center"
+  bgPos: "right center" | "left center" | "center center",
+  figureAnchorX: number,
+  useStripShift: boolean
 ) {
   const scale = Math.max(vw / sw, vh / sh);
   const drawW = sw * scale;
   const drawH = sh * scale;
-  const offX =
-    bgPos === "left center"
-      ? 0
-      : bgPos === "center center"
-      ? (vw - drawW) * 0.5
-      : vw - drawW;
+  const stripW = useStripShift ? getArtStripWidth(vw) : 0;
+  let offX: number;
+  if (stripW > 0) {
+    // Position the theme's focal figure (and cloth + overlay) centered in the right art strip.
+    // Clamp on the right so no gap ever opens past vw; left gaps blend smoothly into --bg.
+    const stripCenterX = vw - stripW * 0.5;
+    offX = Math.max(vw - drawW, stripCenterX - figureAnchorX * drawW);
+  } else {
+    offX =
+      bgPos === "left center"
+        ? 0
+        : bgPos === "center center"
+        ? (vw - drawW) * 0.5
+        : vw - drawW;
+  }
   const offY = (vh - drawH) * 0.5;
-  return { scale, drawW, drawH, offX, offY };
+  return { scale, drawW, drawH, offX, offY, stripW };
+}
+
+interface LivingBackgroundProps {
+  /**
+   * "strip" (default, inside app shell): shifts figure cleanly into the right
+   * unobstructed art strip at >= 1360px and hides the strip under a calm wash below.
+   * "full" (login / register / onboarding): centers full scenic art behind modals.
+   */
+  layout?: "strip" | "full";
 }
 
 /**
@@ -52,9 +87,10 @@ function computeCoverTransform(
  * swaying coat/scarf) are ALL drawn inside ONE single <canvas> using the exact
  * same container-measured `scale, offX, offY` transform (never window.innerWidth
  * vs CSS background-size: cover). This keeps figure and cloth locked to <0.1px
- * at every viewport width (390px -> 1920px+) and zoom level (80% -> 150%).
+ * at every viewport width (390px -> 1920px+) and zoom level (80% -> 150%), even
+ * when Layout B shifts the figure right per theme.
  */
-export default function LivingBackground() {
+export default function LivingBackground({ layout = "strip" }: LivingBackgroundProps) {
   const { themeConfig, motionEnabled } = useTheme();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<HTMLCanvasElement | null>(null);
@@ -113,8 +149,16 @@ export default function LivingBackground() {
       }
       const count = Math.max(8, Math.round(baseCount * (isPhone ? 0.35 : 1)));
       const list: Particle[] = [];
+      const activeStripW = layout === "strip" ? getArtStripWidth(width) : 0;
       for (let i = 0; i < count; i++) {
-        const scenicBias = rand() < 0.72 ? 0.42 + rand() * 0.58 : rand();
+        const scenicBias =
+          activeStripW > 0
+            ? rand() < 0.78
+              ? (width - activeStripW + rand() * activeStripW) / Math.max(1, width)
+              : rand()
+            : rand() < 0.72
+            ? 0.42 + rand() * 0.58
+            : rand();
         list.push({
           x: scenicBias * width,
           y: rand() * height,
@@ -151,8 +195,13 @@ export default function LivingBackground() {
       clothImg = ci;
     }
 
+    const bgRgb = hexToRgb(themeConfig.swatches.bg);
+
     const drawScene = (tSec: number, animated: boolean) => {
-      sceneCtx.clearRect(0, 0, width, height);
+      sceneCtx.globalCompositeOperation = "source-over";
+      sceneCtx.globalAlpha = 1;
+      sceneCtx.fillStyle = themeConfig.swatches.bg;
+      sceneCtx.fillRect(0, 0, width, height);
       if (!bgImg.complete || !bgImg.naturalWidth) return;
 
       const { scale, drawW, drawH, offX, offY } = computeCoverTransform(
@@ -160,12 +209,12 @@ export default function LivingBackground() {
         height,
         bgImg.naturalWidth,
         bgImg.naturalHeight,
-        themeConfig.bgPos
+        themeConfig.bgPos,
+        themeConfig.figureAnchorX,
+        layout === "strip"
       );
 
       // Layer 0: Base painted plate
-      sceneCtx.globalCompositeOperation = "source-over";
-      sceneCtx.globalAlpha = 1;
       sceneCtx.drawImage(bgImg, offX, offY, drawW, drawH);
 
       // Layer 1: Optional screen-blended pulsing glow (e.g. Bastion lava)
@@ -225,6 +274,17 @@ export default function LivingBackground() {
             );
           }
         }
+      }
+
+      // Blend exposed left edge seamlessly into the theme background when artwork shifts right
+      if (offX > 0.5) {
+        const blendW = Math.min(280, drawW * 0.24);
+        const fade = sceneCtx.createLinearGradient(offX - 2, 0, offX + blendW, 0);
+        fade.addColorStop(0, `rgba(${bgRgb}, 1)`);
+        fade.addColorStop(0.35, `rgba(${bgRgb}, 0.85)`);
+        fade.addColorStop(1, `rgba(${bgRgb}, 0)`);
+        sceneCtx.fillStyle = fade;
+        sceneCtx.fillRect(0, 0, offX + blendW + 2, height);
       }
 
       // Layer 3: Subtle atmospheric effects anchored in the same scene coordinate space
@@ -561,7 +621,7 @@ export default function LivingBackground() {
       if (overlayImg) overlayImg.removeEventListener("load", onAssetLoad);
       if (clothImg) clothImg.removeEventListener("load", onAssetLoad);
     };
-  }, [themeConfig, motionEnabled]);
+  }, [themeConfig, motionEnabled, layout]);
 
   return (
     <div
@@ -569,12 +629,17 @@ export default function LivingBackground() {
       aria-hidden="true"
       className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none bg-[var(--bg)]"
       data-living-bg={themeConfig.key}
+      data-bg-layout={layout}
       data-motion={motionEnabled ? "on" : "off"}
     >
-      {/* Unified scene canvas: bg.jpg + pulsing overlay + cloth sprite + atmosphere share ONE exact transform */}
+      {/* Unified scene canvas: bg.jpg + pulsing overlay + cloth sprite + left-edge blend share ONE exact transform */}
       <canvas ref={sceneRef} className="absolute inset-0 w-full h-full" />
-      {/* Layered readability scrim */}
-      <div className="ascend-scrim absolute inset-0" />
+      {/* Layered readability scrim (opens clear right strip at >=1360px; washes softly below) */}
+      <div
+        className={`absolute inset-0 ${
+          layout === "strip" ? "ascend-scrim-strip" : "ascend-scrim-full"
+        }`}
+      />
       {/* Per-theme ambient particles */}
       <canvas ref={fxRef} className="absolute inset-0 w-full h-full" />
     </div>

@@ -68,6 +68,15 @@ export interface ThemeConfig {
   /** Source art dimensions for exact cover-aligned canvas sprite math */
   srcWidth: number;
   srcHeight: number;
+  /**
+   * Normalized horizontal focal center (0..1 of srcWidth) of the hero figure
+   * (or sanctuary spire for figure-free themes). Used in Layout B (>= 1360px)
+   * to shift the entire painting (+ cloth + overlay together) right into the
+   * unobstructed art strip.
+   */
+  figureAnchorX: number;
+  /** Whether this painting features a foreground character silhouette */
+  hasFigure: boolean;
   figureSrc?: string;
   overlaySrc?: string;
   cloth?: ClothLayerConfig;
@@ -98,6 +107,8 @@ export const THEMES: ThemeConfig[] = [
     bgPos: "right center",
     srcWidth: 1344,
     srcHeight: 756,
+    figureAnchorX: 0.815,
+    hasFigure: true,
     cloth: {
       src: "/themes/abyssal_aether/cloth.png",
       x: 1136,
@@ -130,6 +141,8 @@ export const THEMES: ThemeConfig[] = [
     bgPos: "right center",
     srcWidth: 1344,
     srcHeight: 756,
+    figureAnchorX: 0.745,
+    hasFigure: true,
     particle: "crimson_embers",
     atmoKind: "eclipse",
     particleLabel: "Crimson embers",
@@ -150,9 +163,11 @@ export const THEMES: ThemeConfig[] = [
     isLight: false,
     swatches: { bg: "#071110", surface: "#0F1F1D", accent: "#34E0A1", accent2: "#E9C46A" },
     bgSrc: "/themes/jade_tempest/bg.jpg",
-    bgPos: "left center",
+    bgPos: "right center",
     srcWidth: 1344,
     srcHeight: 756,
+    figureAnchorX: 0.715,
+    hasFigure: true,
     cloth: {
       src: "/themes/jade_tempest/cloth.png",
       x: 1001,
@@ -185,6 +200,8 @@ export const THEMES: ThemeConfig[] = [
     bgPos: "right center",
     srcWidth: 1344,
     srcHeight: 756,
+    figureAnchorX: 0.765,
+    hasFigure: true,
     particle: "feathers",
     atmoKind: "sky_sheen",
     particleLabel: "Ivory feathers",
@@ -208,6 +225,8 @@ export const THEMES: ThemeConfig[] = [
     bgPos: "right center",
     srcWidth: 1344,
     srcHeight: 756,
+    figureAnchorX: 0.78,
+    hasFigure: false,
     particle: "crystals",
     atmoKind: "astral_shafts",
     particleLabel: "Crystal light",
@@ -231,6 +250,8 @@ export const THEMES: ThemeConfig[] = [
     bgPos: "right center",
     srcWidth: 1344,
     srcHeight: 756,
+    figureAnchorX: 0.82,
+    hasFigure: true,
     overlaySrc: "/themes/iron_bastion_lava/overlay.png",
     particle: "bastion_ash",
     atmoKind: "lava_breath",
@@ -255,6 +276,8 @@ export const THEMES: ThemeConfig[] = [
     bgPos: "right center",
     srcWidth: 1344,
     srcHeight: 756,
+    figureAnchorX: 0.755,
+    hasFigure: true,
     particle: "petals",
     atmoKind: "sakura_sun",
     particleLabel: "Sakura petals",

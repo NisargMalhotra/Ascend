@@ -65,12 +65,13 @@ function frontierSubtitle(quest: UserQuest): string {
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-5 max-w-[1060px] animate-pulse">
-      <div className="h-[78px] bg-[var(--surface-a)] border border-[var(--border)]" />
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_250px] gap-6">
+    <div className="space-y-4 w-full animate-pulse">
+      <div className="h-[74px] bg-[var(--surface-a)] border border-[var(--border)]" />
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(268px,1fr)] gap-5">
+        <div className="h-[340px] bg-[var(--surface-a)] border border-[var(--border)]" />
         <div className="space-y-4">
-          <div className="h-[310px] bg-[var(--surface-a)] border border-[var(--border)]" />
-          <div className="h-[72px] bg-[var(--surface-a)] border border-[var(--border)]" />
+          <div className="h-[170px] bg-[var(--surface-a)] border border-[var(--border)]" />
+          <div className="h-[190px] bg-[var(--surface-a)] border border-[var(--border)]" />
         </div>
       </div>
     </div>
@@ -158,15 +159,14 @@ export default function DashboardPage() {
 
   const dailyQuests = today?.quests ?? [];
   const activeFrontier = (frontier?.active ?? []).slice(0, 2);
-  const nextActionableQuest = dailyQuests.find(
+  const firstOpenIdx = dailyQuests.findIndex(
     (q) => !q.completed && !q.payload?.is_rest_day
   );
+  const nextActionableQuest =
+    firstOpenIdx >= 0 ? dailyQuests[firstOpenIdx] : undefined;
   const nextHref = nextActionableQuest?.section
     ? `/quests?tab=${nextActionableQuest.section}`
     : "/quests";
-  const nextLabel = nextActionableQuest
-    ? `${(nextActionableQuest.completion_ratio || 0) > 0 ? "Continue" : "Start"} ${questTitle(nextActionableQuest)}`
-    : "Open Quests";
 
   const maxAttr = Math.max(
     ...ATTR_ORDER.map((a) => stats.attributes[a.key] ?? 0),
@@ -177,11 +177,14 @@ export default function DashboardPage() {
     Math.min(100, Math.round(stats.progress_pct * 100))
   );
   const todayXpPct = Math.min(100, (stats.today_xp / DAILY_XP_GOAL) * 100);
+  const completedDailyCount = dailyQuests.filter(
+    (q) => q.completed || q.payload?.is_rest_day
+  ).length;
 
   return (
-    <div className="w-full max-w-[1060px] flex flex-col gap-3.5 md:gap-4">
+    <div className="w-full flex flex-col gap-4 md:gap-5">
       {/* ── Top HUD Bar ── */}
-      <header className="pb-3.5 md:pb-4 border-b border-[var(--border)] flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <header className="ascend-panel px-4 py-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <RankCrest rank={stats.rank} size={46} />
           <div className="min-w-0 flex-1">
@@ -194,7 +197,7 @@ export default function DashboardPage() {
               </span>
               {stats.promoted_early && (
                 <span className="font-mono text-[10px] font-bold px-2 py-0.5 border border-[var(--warning)] bg-[var(--surface-a)] text-[var(--warning)] whitespace-nowrap">
-                  ★ EARLY PROMO
+                  EARLY PROMO
                 </span>
               )}
             </div>
@@ -209,7 +212,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Mobile quick motion toggle so phone users can toggle animations without leaving Home */}
           <button
             type="button"
             data-testid="motion-toggle-mobile"
@@ -231,125 +233,115 @@ export default function DashboardPage() {
           </button>
         </div>
 
-        {/* Metrics: Momentum & Today's XP */}
-        <div className="flex items-center justify-between lg:justify-end gap-5 pt-2 border-t border-[var(--border)] lg:border-t-0 lg:pt-0">
-          <div className="lg:text-right">
+        {/* Compact Top Metrics */}
+        <div className="hidden lg:flex items-center gap-6 flex-shrink-0">
+          <div className="text-right">
             <span className="block font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--muted)]">
               Momentum ({stats.momentum_tier})
             </span>
-            <strong className="font-mono text-base sm:text-lg font-extrabold text-[var(--accent2)] tabular-nums">
-              ◆ {Math.floor(stats.momentum_days)}d (×
-              {stats.momentum_multiplier.toFixed(2)})
+            <strong className="font-mono text-base font-extrabold text-[var(--accent2)] tabular-nums">
+              {Math.floor(stats.momentum_days)}d ×{stats.momentum_multiplier.toFixed(2)}
             </strong>
           </div>
           <div className="text-right">
             <span className="block font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--muted)]">
               Today&apos;s XP
             </span>
-            <strong className="font-mono text-base sm:text-xl font-extrabold text-[var(--accent)] tabular-nums">
-              {formatNumber(stats.today_xp)}{" "}
-              <small className="text-xs font-normal text-[var(--muted)]">
-                / {DAILY_XP_GOAL}
-              </small>
+            <strong className="font-mono text-base font-extrabold text-[var(--accent)] tabular-nums">
+              {formatNumber(stats.today_xp)} / {DAILY_XP_GOAL}
             </strong>
-            <div className="h-[3px] w-28 ml-auto mt-1 bg-[var(--surface2)] overflow-hidden">
-              <div
-                className="h-full bg-[var(--accent)] transition-all duration-500"
-                style={{ width: `${todayXpPct}%` }}
-              />
-            </div>
           </div>
         </div>
       </header>
 
-      {/* ── Asymmetric Stage: Left Quest Ledger + Right Scenic Void (hero stays clear!) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] xl:grid-cols-[minmax(0,1fr)_290px] gap-6 items-start">
-        <section className="flex flex-col min-w-0">
-          {/* Today's Quests Header */}
-          <div className="flex flex-wrap items-end justify-between gap-2.5 mb-3">
+      {/* ── Option B Wide 2-Column Layout: Main Tasks LEFT, Stats & Progress RIGHT ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(268px,1fr)] gap-5 items-start">
+        {/* LEFT COLUMN: Mission Ledger (Primary Tasks + Action Buttons beside tasks) */}
+        <section className="ascend-ledger min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3.5 border-b border-[var(--border)]">
             <div className="min-w-0">
-              <p className="font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase text-[var(--accent)]">
+              <p className="font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--accent)]">
                 Today&apos;s Quests
-                {today
-                  ? ` • ${today.weekday.slice(0, 3).toUpperCase()} ${today.local_date}`
-                  : ""}
+                {today ? ` • ${today.weekday.slice(0, 3).toUpperCase()} ${today.local_date}` : ""}
               </p>
-              <h2 className="font-display text-2xl sm:text-[28px] font-extrabold tracking-[0.02em] text-[var(--text)] leading-tight mt-0.5">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[var(--text)] leading-tight mt-0.5">
                 Mission Ledger
               </h2>
             </div>
 
-            {today && today.daily_bonus_xp > 0 && (
-              <div className="px-3 py-1.5 bg-[var(--surface-a)] border border-[var(--border)] border-l-[3px] border-l-[var(--accent2)] text-xs text-[var(--text)] shadow-[var(--panel-shadow)]">
-                {today.daily_bonus_earned ? (
-                  <span className="font-semibold text-[var(--success)]">
-                    ✓ Daily bonus earned:{" "}
-                    <strong className="font-mono tabular-nums">
-                      +{formatNumber(today.daily_bonus_xp)} XP
-                    </strong>
-                  </span>
-                ) : (
-                  <span>
-                    ★ Daily clear bonus:{" "}
-                    <strong className="font-mono text-[var(--accent2)] tabular-nums">
-                      +{formatNumber(today.daily_bonus_xp)} XP
-                    </strong>
-                  </span>
-                )}
-              </div>
-            )}
+            <div className="flex items-center gap-2 flex-wrap">
+              {today && today.daily_bonus_xp > 0 && (
+                <span
+                  className={`ascend-chip py-1 px-2.5 ${
+                    today.daily_bonus_earned
+                      ? "text-[var(--success)] border-[var(--success)]"
+                      : "text-[var(--accent2)] border-[var(--accent2)]"
+                  }`}
+                >
+                  {today.daily_bonus_earned
+                    ? `Bonus Earned +${formatNumber(today.daily_bonus_xp)}`
+                    : `Daily Bonus +${formatNumber(today.daily_bonus_xp)} XP`}
+                </span>
+              )}
+              <Link
+                href={nextHref}
+                className="ascend-cta-primary text-xs px-3.5 sm:hidden"
+              >
+                {nextActionableQuest
+                  ? (nextActionableQuest.completion_ratio || 0) > 0
+                    ? "Continue"
+                    : "Start"
+                  : "Quests"}
+              </Link>
+            </div>
           </div>
 
-          {/* Ledger Table */}
-          <div className="ascend-ledger">
-            {dailyQuests.length === 0 && activeFrontier.length === 0 ? (
-              <div className="p-6 text-center space-y-3">
-                <p className="text-sm text-[var(--muted)]">
-                  No personalized quests generated for today yet.
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
-                  <Link href="/onboarding?edit=1" className="ascend-cta-primary">
-                    Review Preferences
-                  </Link>
-                  <Link href="/add" className="ascend-cta-secondary">
-                    Log Activity
-                  </Link>
-                </div>
+          {dailyQuests.length === 0 && activeFrontier.length === 0 ? (
+            <div className="p-6 text-center space-y-3">
+              <p className="text-sm text-[var(--muted)]">
+                No personalized quests generated for today yet.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <Link href="/onboarding?edit=1" className="ascend-cta-primary">
+                  Review Preferences
+                </Link>
+                <Link href="/add" className="ascend-cta-secondary">
+                  + Log Activity
+                </Link>
               </div>
-            ) : (
-              <>
-                {dailyQuests.map((quest, idx) => {
-                  const isRest = Boolean(quest.payload?.is_rest_day);
-                  const pct = isRest
-                    ? 100
-                    : Math.round((quest.completion_ratio || 0) * 100);
-                  const isActiveRow = !quest.completed && !isRest && idx === dailyQuests.findIndex((q) => !q.completed && !q.payload?.is_rest_day);
-                  const href = quest.section
-                    ? `/quests?tab=${quest.section}`
-                    : "/quests";
+            </div>
+          ) : (
+            <>
+              {dailyQuests.map((quest, idx) => {
+                const isRest = Boolean(quest.payload?.is_rest_day);
+                const pct = isRest
+                  ? 100
+                  : Math.round((quest.completion_ratio || 0) * 100);
+                const isActiveRow = idx === firstOpenIdx;
+                const href = quest.section
+                  ? `/quests?tab=${quest.section}`
+                  : "/quests";
 
-                  return (
-                    <div
-                      key={quest.id}
-                      className={`flex flex-wrap sm:flex-nowrap items-center gap-3 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-[var(--border)] last:border-b-0 ${
-                        isActiveRow
-                          ? "bg-[var(--surface2-a)] border-l-4 border-l-[var(--accent)] pl-3"
-                          : quest.completed
-                          ? "opacity-85"
-                          : ""
-                      }`}
-                    >
+                return (
+                  <div
+                    key={quest.id}
+                    className={`flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3.5 border-b border-[var(--border)] last:border-b-0 ${
+                      isActiveRow
+                        ? "bg-[var(--surface2-a)] border-l-4 border-l-[var(--accent)] pl-3"
+                        : quest.completed
+                        ? "opacity-85"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
                       <span
-                        className={`font-mono text-xs font-extrabold w-6 flex-shrink-0 ${
-                          isActiveRow
-                            ? "text-[var(--accent)]"
-                            : "text-[var(--muted)]"
+                        className={`font-mono text-xs font-extrabold w-6 pt-0.5 flex-shrink-0 ${
+                          isActiveRow ? "text-[var(--accent)]" : "text-[var(--muted)]"
                         }`}
                       >
                         {String(idx + 1).padStart(2, "0")}
                       </span>
-
-                      <div className="flex-1 min-w-[160px]">
+                      <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm sm:text-[15px] font-bold text-[var(--text)] leading-snug">
                             {questTitle(quest)}
@@ -360,7 +352,7 @@ export default function DashboardPage() {
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-1">
+                        <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-2">
                           {questSubtitle(quest)}
                         </p>
                         {!isRest && pct > 0 && !quest.completed && (
@@ -372,11 +364,13 @@ export default function DashboardPage() {
                           </div>
                         )}
                       </div>
+                    </div>
 
-                      <div className="text-right min-w-[84px] sm:min-w-[116px] flex-shrink-0 ml-auto">
+                    <div className="flex items-center justify-between sm:justify-end gap-3 pl-9 sm:pl-0 flex-shrink-0">
+                      <div className="sm:text-right min-w-[92px]">
                         {isRest ? (
                           <span className="ascend-chip text-[var(--accent2)] border-[var(--accent2)]">
-                            ◆ REST DAY
+                            REST DAY
                           </span>
                         ) : (
                           <>
@@ -385,7 +379,7 @@ export default function DashboardPage() {
                                 ? `${formatNumber(quest.total_xp_earned)} XP`
                                 : `~${formatNumber(quest.estimated_total_xp)} XP`}
                             </strong>
-                            <span className="text-[10px] text-[var(--muted)] hidden sm:block font-mono tabular-nums">
+                            <span className="text-[10px] text-[var(--muted)] block font-mono tabular-nums">
                               {quest.completed
                                 ? "earned"
                                 : `${formatNumber(quest.estimated_activity_xp)} act + ${formatNumber(quest.quest_bonus_xp)} bonus`}
@@ -400,10 +394,10 @@ export default function DashboardPage() {
                               }`}
                             >
                               {quest.completed
-                                ? "✓ DONE"
+                                ? "DONE"
                                 : pct > 0
-                                ? `◐ ${pct}%`
-                                : "○ OPEN"}
+                                ? `${pct}% SAVED`
+                                : "OPEN"}
                             </span>
                           </>
                         )}
@@ -411,13 +405,13 @@ export default function DashboardPage() {
 
                       <Link
                         href={href}
-                        className={`hidden sm:inline-flex ${
+                        className={
                           isActiveRow
                             ? "ascend-cta-primary"
                             : quest.completed
                             ? "ascend-cta-ghost"
                             : "ascend-cta-secondary"
-                        }`}
+                        }
                       >
                         {quest.completed
                           ? "Review"
@@ -428,23 +422,25 @@ export default function DashboardPage() {
                           : "Start"}
                       </Link>
                     </div>
-                  );
-                })}
+                  </div>
+                );
+              })}
 
-                {activeFrontier.map((fq, fIdx) => {
-                  const ms = fq.milestone_state ?? [];
-                  const doneCount = ms.filter((m) => m.completed).length;
-                  const pct =
-                    ms.length > 0 ? Math.round((doneCount / ms.length) * 100) : 0;
-                  return (
-                    <div
-                      key={fq.id}
-                      className="flex flex-wrap sm:flex-nowrap items-center gap-3 px-3 sm:px-3.5 py-2.5 sm:py-3 border-t border-[var(--border)] border-l-4 border-l-[var(--accent2)]"
-                    >
-                      <span className="font-mono text-xs font-extrabold w-6 flex-shrink-0 text-[var(--accent2)]">
+              {activeFrontier.map((fq, fIdx) => {
+                const ms = fq.milestone_state ?? [];
+                const doneCount = ms.filter((m) => m.completed).length;
+                const pct =
+                  ms.length > 0 ? Math.round((doneCount / ms.length) * 100) : 0;
+                return (
+                  <div
+                    key={fq.id}
+                    className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3.5 border-t border-[var(--border)] border-l-4 border-l-[var(--accent2)] pl-3"
+                  >
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      <span className="font-mono text-xs font-extrabold w-6 pt-0.5 flex-shrink-0 text-[var(--accent2)]">
                         F{fIdx + 1}
                       </span>
-                      <div className="flex-1 min-w-[160px]">
+                      <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm sm:text-[15px] font-bold text-[var(--text)] leading-snug">
                             {questTitle(fq)}
@@ -456,7 +452,7 @@ export default function DashboardPage() {
                               : ""}
                           </span>
                         </div>
-                        <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-1">
+                        <p className="text-xs text-[var(--muted)] mt-0.5 line-clamp-2">
                           {frontierSubtitle(fq)}
                         </p>
                         <div className="h-[4px] bg-[var(--bg)] border border-[var(--border)] mt-2 max-w-[240px]">
@@ -466,96 +462,149 @@ export default function DashboardPage() {
                           />
                         </div>
                       </div>
-                      <div className="text-right min-w-[84px] sm:min-w-[116px] flex-shrink-0 ml-auto">
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3 pl-9 sm:pl-0 flex-shrink-0">
+                      <div className="sm:text-right min-w-[92px]">
                         <strong className="font-mono text-sm font-bold text-[var(--text)] block tabular-nums">
                           {formatNumber(
                             fq.milestone_xp_total + fq.completion_bonus_xp
                           )}{" "}
                           XP
                         </strong>
-                        <span className="text-[10px] text-[var(--muted)] hidden sm:block font-mono tabular-nums">
+                        <span className="text-[10px] text-[var(--muted)] block font-mono tabular-nums">
                           {formatNumber(fq.milestone_xp_total)} ms +{" "}
                           {formatNumber(fq.completion_bonus_xp)} bonus
                         </span>
                         <span className="ascend-chip mt-1 text-[var(--accent2)] border-[var(--accent2)]">
-                          ◈ {doneCount}/{ms.length || 1}
+                          {doneCount}/{ms.length || 1} MS
                         </span>
                       </div>
                       <Link
                         href="/quests?tab=FRONTIER"
-                        className="hidden sm:inline-flex ascend-cta-secondary"
+                        className="ascend-cta-secondary"
                       >
                         Open
                       </Link>
                     </div>
-                  );
-                })}
-              </>
-            )}
-          </div>
-
-          {/* Primary Action Row (phone prominent; compact quick actions on desktop) */}
-          <div className="flex flex-wrap gap-2.5 mt-3">
-            <Link
-              href={nextHref}
-              className="ascend-cta-primary flex-1 sm:flex-none min-w-0 max-w-full"
-            >
-              <span className="sm:hidden whitespace-nowrap">
-                {nextActionableQuest
-                  ? (nextActionableQuest.completion_ratio || 0) > 0
-                    ? "Continue Quest"
-                    : "Start Quest"
-                  : "Open Quests"}{" "}
-                →
-              </span>
-              <span className="hidden sm:inline truncate max-w-[320px]">
-                {nextLabel} →
-              </span>
-            </Link>
-            <Link href="/add" className="ascend-cta-secondary flex-1 sm:flex-none whitespace-nowrap">
-              + Log Activity
-            </Link>
-            <Link href="/quests" className="ascend-cta-ghost hidden sm:inline-flex">
-              All Quests
-            </Link>
-          </div>
-
-          {/* Minimal 6-Attribute Strip */}
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mt-4 px-4 py-2.5 bg-[var(--surface-a)] border border-[var(--border)] shadow-[var(--panel-shadow)] backdrop-blur-sm">
-            {ATTR_ORDER.map(({ key, short }) => {
-              const value = stats.attributes[key] ?? 0;
-              const widthPct = Math.round((value / maxAttr) * 100);
-              return (
-                <div key={key} className="flex flex-col gap-1 min-w-0">
-                  <span className="font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
-                    {short}
-                  </span>
-                  <div className="h-[4px] bg-[var(--surface2)] overflow-hidden">
-                    <div
-                      className="h-full bg-[var(--accent)] transition-all duration-500"
-                      style={{ width: `${widthPct}%` }}
-                    />
                   </div>
-                  <strong className="font-mono text-sm font-extrabold text-[var(--text)] tabular-nums">
-                    {formatNumber(value)}
-                  </strong>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
 
-          {/* Ambient Quote in normal flow inside empty bottom space — never overlaps cards or hero figures! */}
-          <div className="mt-4 sm:mt-5 pb-1">
-            <AmbientQuote className="text-lg sm:text-[24px] lg:text-[26px] max-w-[700px]" />
-            <p className="font-mono text-[10px] text-[var(--muted)] mt-1.5 opacity-80">
-              {formatNumber(stats.total_xp)} Total XP • Today&apos;s XP includes
-              activities, quest bonuses, daily bonus &amp; achievements
-            </p>
-          </div>
+              {/* Footer strip next to mission ledger */}
+              <div className="px-4 py-3 border-t border-[var(--border)] bg-[var(--surface2-a)] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                <span className="font-mono text-[var(--muted)] tabular-nums">
+                  {completedDailyCount}/{dailyQuests.length} daily slots cleared
+                  {today?.time_budget
+                    ? ` • ${today.time_budget.total_estimated_minutes}/${today.time_budget.daily_time_minutes} min`
+                    : ""}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  <Link href="/quests" className="ascend-cta-ghost min-h-[38px] py-1 px-3 text-xs">
+                    All Quests
+                  </Link>
+                </div>
+              </div>
+            </>
+          )}
         </section>
 
-        {/* Intentional empty scenic void on desktop so background hero artwork shines cleanly */}
-        <div aria-hidden="true" className="hidden lg:block min-h-[420px]" />
+        {/* RIGHT COLUMN: Stats & Progress (WCAG AA translucent panels) */}
+        <aside className="flex flex-col gap-4 min-w-0">
+          {/* Today's XP + Quick Log/Progress Actions */}
+          <div className="ascend-panel p-4 space-y-3">
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--accent)]">
+                Today&apos;s XP
+              </p>
+              <div className="flex items-baseline gap-2 mt-1">
+                <strong className="font-mono text-3xl font-extrabold text-[var(--accent)] tabular-nums">
+                  {formatNumber(stats.today_xp)}
+                </strong>
+                <span className="font-mono text-xs text-[var(--muted)]">
+                  / {DAILY_XP_GOAL} XP
+                </span>
+              </div>
+              <div className="ascend-xp-rail mt-2">
+                <div className="ascend-xp-fill" style={{ width: `${todayXpPct}%` }} />
+              </div>
+              <p className="font-mono text-[10px] text-[var(--muted)] mt-1.5">
+                Includes activities, bonuses &amp; achievements
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border)]">
+              <div>
+                <span className="block font-mono text-[9.5px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                  Momentum
+                </span>
+                <strong className="font-mono text-sm font-extrabold text-[var(--accent2)] tabular-nums">
+                  {Math.floor(stats.momentum_days)}d ×{stats.momentum_multiplier.toFixed(2)}
+                </strong>
+              </div>
+              <div>
+                <span className="block font-mono text-[9.5px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                  Total XP
+                </span>
+                <strong className="font-mono text-sm font-extrabold text-[var(--text)] tabular-nums">
+                  {formatNumber(stats.total_xp)}
+                </strong>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Link href="/add" className="ascend-cta-secondary w-full text-xs">
+                + Log Activity
+              </Link>
+              <Link href="/progress" className="ascend-cta-ghost w-full text-xs">
+                Progress →
+              </Link>
+            </div>
+          </div>
+
+          {/* Character Attributes */}
+          <div className="ascend-panel p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--accent)]">
+                Attributes
+              </p>
+              <Link
+                href="/profile"
+                className="font-mono text-[10px] text-[var(--muted)] hover:text-[var(--accent)]"
+              >
+                Profile →
+              </Link>
+            </div>
+            <div className="space-y-2.5">
+              {ATTR_ORDER.map(({ key, short }) => {
+                const value = stats.attributes[key] ?? 0;
+                const widthPct = Math.round((value / maxAttr) * 100);
+                return (
+                  <div
+                    key={key}
+                    className="grid grid-cols-[54px_1fr_38px] items-center gap-2.5 font-mono text-[11px]"
+                  >
+                    <span className="text-[var(--muted)] font-semibold">{short}</span>
+                    <div className="h-[6px] bg-[var(--surface2)] border border-[var(--border)] overflow-hidden">
+                      <div
+                        className="h-full bg-[var(--accent)] transition-all duration-500"
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                    <strong className="text-right text-[var(--text)] font-bold tabular-nums">
+                      {formatNumber(value)}
+                    </strong>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Quiet Ambient Quote in open bottom flow — never behind cards or hero figures */}
+      <div className="pt-2">
+        <AmbientQuote className="text-xl sm:text-[26px] lg:text-[28px] max-w-[780px]" />
       </div>
     </div>
   );

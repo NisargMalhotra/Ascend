@@ -38,10 +38,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative min-h-screen bg-[var(--bg)] overflow-x-hidden">
-      <LivingBackground />
+      <LivingBackground layout="strip" />
       <Nav />
-      <main className="relative z-10 min-h-screen pb-24 md:pb-6 md:ml-[196px] px-4 py-4 md:px-7 md:py-5">
-        {children}
+      <main className="relative z-10 min-h-screen ascend-main-shell">
+        <div className="w-full max-w-[1280px]">
+          {children}
+        </div>
       </main>
     </div>
   );

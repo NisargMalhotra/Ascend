@@ -6,8 +6,6 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import ThemePicker from "@/components/theme-picker";
 import {
-  getRankColor,
-  getRankGlow,
   getAttributeIcon,
   formatNumber,
 } from "@/lib/utils";
@@ -122,46 +120,41 @@ export default function ProfilePage() {
   return (
     <div className="space-y-5 max-w-4xl">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-black text-white tracking-wide">
-          👤 Player Profile
+        <h1 className="font-display text-2xl font-black text-[var(--text)] tracking-wide">
+          Player Profile
         </h1>
         <button
           type="button"
           onClick={logout}
-          className="md:hidden btn-secondary text-xs py-1.5 px-3 text-red-300 border-red-900/50 cursor-pointer"
+          className="md:hidden btn-secondary text-xs py-1.5 px-3 text-[var(--danger)] cursor-pointer"
         >
           Logout
         </button>
       </div>
 
       {/* Character Card */}
-      <div
-        className={`card-glow shadow-2xl ${getRankGlow(stats.rank)} border-t-2 border-t-current`}
-        style={{ borderTopColor: "currentcolor" }}
-      >
+      <div className="card-glow border-t-2 border-t-[var(--accent)]">
         <div className="flex flex-col items-center text-center mb-5">
-          <div
-            className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 flex items-center justify-center text-3xl sm:text-4xl font-black ${getRankColor(stats.rank)} border-current shadow-xl ${getRankGlow(stats.rank)} mb-3`}
-          >
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[var(--accent)] bg-[var(--surface2)] flex items-center justify-center font-display text-3xl sm:text-4xl font-black text-[var(--accent)] mb-3">
             {stats.rank}
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-white tracking-wider">
+          <h2 className="font-display text-2xl sm:text-3xl font-black text-[var(--text)] tracking-wider">
             {stats.username}
           </h2>
-          <p className={`text-sm font-semibold ${getRankColor(stats.rank)} mt-1`}>
+          <p className="text-sm font-semibold text-[var(--accent)] mt-1">
             {RANK_DESCRIPTIONS[stats.rank] ?? ""}
           </p>
           {stats.promoted_early && (
-            <span className="mt-2 text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full px-3 py-1 font-semibold">
-              ⚡ EARLY PROMOTION
+            <span className="mt-2 font-mono text-xs bg-[var(--surface2)] text-[var(--warning)] border border-[var(--warning)] px-3 py-1 font-semibold">
+              ★ EARLY PROMOTION
             </span>
           )}
         </div>
 
         <div className="max-w-md mx-auto">
           <div className="flex justify-between text-sm mb-1">
-            <span className="font-bold text-white">Level {stats.level}</span>
-            <span className="text-gray-400">
+            <span className="font-bold text-[var(--text)]">Level {stats.level}</span>
+            <span className="font-mono text-[var(--muted)]">
               {formatNumber(stats.current_level_xp)} /{" "}
               {formatNumber(stats.xp_for_next_level)}
             </span>
@@ -172,22 +165,20 @@ export default function ProfilePage() {
               style={{ width: `${Math.round(stats.progress_pct * 100)}%` }}
             />
           </div>
-          <p className="text-center text-xs text-gray-500 mt-1">
+          <p className="text-center font-mono text-xs text-[var(--muted)] mt-1">
             {formatNumber(stats.total_xp)} Total XP •{" "}
             {Math.round(stats.progress_pct * 100)}% to next level
           </p>
         </div>
 
         <div className="flex justify-center mt-4">
-          <div className="bg-gray-800/50 rounded-lg px-4 py-2 flex items-center gap-3 border border-gray-700/50">
-            <span className="text-xl">
-              {stats.momentum_days >= 7 ? "🔥" : "✨"}
-            </span>
+          <div className="bg-[var(--surface2)] rounded-md px-4 py-2 flex items-center gap-3 border border-[var(--border)]">
+            <span className="font-mono text-[var(--accent2)] text-lg">◆</span>
             <div>
-              <p className="text-sm font-bold text-white">
+              <p className="text-sm font-bold text-[var(--text)]">
                 {Math.floor(stats.momentum_days)} day momentum
               </p>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-[var(--muted)]">
                 {stats.momentum_tier} • ×{stats.momentum_multiplier.toFixed(2)}{" "}
                 bonus
               </p>

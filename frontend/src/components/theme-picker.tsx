@@ -109,8 +109,8 @@ export default function ThemePicker({
 
               <div className="flex items-start justify-between gap-2 min-w-0">
                 <div className="min-w-0">
-                  <p className="font-display font-bold text-sm leading-tight text-[var(--text)] truncate">
-                    {item.name}
+                  <p className="font-display font-bold text-sm leading-tight text-[var(--text)] truncate" title={item.name}>
+                    {item.code === "04B" ? "Ivory Cobalt Crest" : item.name}
                   </p>
                   <p className="text-[11px] text-[var(--muted)] leading-snug mt-0.5">
                     {item.isLight ? "Light" : "Dark"} • {item.particleLabel}

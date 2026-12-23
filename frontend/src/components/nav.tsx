@@ -4,67 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/lib/theme-context";
+import AscendIcon, { type AscendIconName } from "./ascend-icon";
 import RankCrest from "./rank-crest";
 
 interface NavItem {
   href: string;
   label: string;
   shortLabel: string;
-  icon: React.ReactNode;
-}
-
-function IconSword() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
-      <path d="m13 19 6-6" />
-      <path d="m16 16 4 4" />
-      <path d="m19 21 2-2" />
-    </svg>
-  );
-}
-
-function IconPlus() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
-}
-
-function IconScroll() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8 6h13M8 12h13M8 18h13" />
-      <path d="M3 6h.01M3 12h.01M3 18h.01" />
-    </svg>
-  );
-}
-
-function IconChart() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 3v18h18" />
-      <path d="m7 14 4-4 3 3 5-6" />
-    </svg>
-  );
-}
-
-function IconUser() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M5 20a7 7 0 0 1 14 0" />
-    </svg>
-  );
+  icon: AscendIconName;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Dashboard", shortLabel: "Home", icon: <IconSword /> },
-  { href: "/add", label: "Log Activity", shortLabel: "Log", icon: <IconPlus /> },
-  { href: "/quests", label: "Quests", shortLabel: "Quests", icon: <IconScroll /> },
-  { href: "/progress", label: "Progress", shortLabel: "Progress", icon: <IconChart /> },
-  { href: "/profile", label: "Profile", shortLabel: "Profile", icon: <IconUser /> },
+  { href: "/", label: "Dashboard", shortLabel: "Home", icon: "nav_dashboard" },
+  { href: "/add", label: "Log Activity", shortLabel: "Log", icon: "nav_log" },
+  { href: "/quests", label: "Quests", shortLabel: "Quests", icon: "nav_quests" },
+  { href: "/progress", label: "Progress", shortLabel: "Progress", icon: "nav_progress" },
+  { href: "/profile", label: "Profile", shortLabel: "Profile", icon: "nav_profile" },
 ];
 
 export default function Nav() {
@@ -99,9 +54,11 @@ export default function Nav() {
                     : "text-[var(--muted)] border-transparent hover:text-[var(--text)] hover:bg-[var(--surface2-a)]"
                 }`}
               >
-                <span className={isActive ? "text-[var(--accent)]" : ""}>
-                  {item.icon}
-                </span>
+                <AscendIcon
+                  name={item.icon}
+                  size={18}
+                  className={isActive ? "text-[var(--accent)]" : ""}
+                />
                 <span>{item.label}</span>
               </Link>
             );
@@ -133,6 +90,7 @@ export default function Nav() {
                     : "var(--muted)",
                 }}
               />
+              <AscendIcon name="ui_motion" size={14} className="text-[var(--accent)]" />
               MOTION
             </span>
             <span data-testid="motion-label">
@@ -185,7 +143,7 @@ export default function Nav() {
                   : "text-[var(--muted)] border-transparent"
               }`}
             >
-              {item.icon}
+              <AscendIcon name={item.icon} size={18} />
               <span>{item.shortLabel}</span>
             </Link>
           );

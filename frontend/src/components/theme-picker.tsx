@@ -2,6 +2,7 @@
 
 import { useTheme } from "@/lib/theme-context";
 import { THEMES, type ThemeKey } from "@/lib/themes";
+import AscendIcon from "./ascend-icon";
 
 interface ThemePickerProps {
   /** Called immediately when user picks a theme (e.g. to sync Onboarding form state). */
@@ -83,27 +84,34 @@ export default function ThemePicker({
                 />
                 <div className="absolute left-2 top-2 flex items-center gap-1">
                   <span
-                    className="w-3 h-3 border border-white/40"
+                    className="w-3 h-3 border border-[var(--border)]"
                     style={{ backgroundColor: item.swatches.bg }}
                   />
                   <span
-                    className="w-3 h-3 border border-white/40"
+                    className="w-3 h-3 border border-[var(--border)]"
                     style={{ backgroundColor: item.swatches.accent }}
                   />
                   <span
-                    className="w-3 h-3 border border-white/40"
+                    className="w-3 h-3 border border-[var(--border)]"
                     style={{ backgroundColor: item.swatches.accent2 }}
                   />
                 </div>
                 <span
-                  className="absolute right-2 bottom-1.5 font-mono text-[10px] font-bold px-1.5 py-0.5 border"
+                  className="absolute right-2 bottom-1.5 font-mono text-[10px] font-bold px-1.5 py-0.5 border inline-flex items-center gap-1"
                   style={{
                     backgroundColor: item.swatches.surface,
                     borderColor: item.swatches.accent,
                     color: item.isLight ? "#0F172A" : "#F3F4F6",
                   }}
                 >
-                  {active ? "✓ ACTIVE" : item.code}
+                  {active ? (
+                    <>
+                      <AscendIcon name="ui_check" size={11} />
+                      <span>ACTIVE</span>
+                    </>
+                  ) : (
+                    item.code
+                  )}
                 </span>
               </div>
 

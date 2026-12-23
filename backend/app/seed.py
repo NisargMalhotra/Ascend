@@ -82,7 +82,7 @@ async def seed_quest_templates(db: AsyncSession) -> list[QuestTemplate]:
         db.add(template)
         templates.append(template)
     await db.flush()
-    print(f"  ✓ Seeded {len(templates)} quest templates")
+    print(f"  [OK] Seeded {len(templates)} quest templates")
     return templates
 
 
@@ -101,7 +101,7 @@ async def seed_achievements(db: AsyncSession) -> list[AchievementDef]:
         db.add(achievement)
         defs.append(achievement)
     await db.flush()
-    print(f"  ✓ Seeded {len(defs)} achievement definitions")
+    print(f"  [OK] Seeded {len(defs)} achievement definitions")
     return defs
 
 
@@ -152,7 +152,7 @@ async def seed_demo_user(
     db.add(profile)
     await db.flush()
 
-    print(f"  ✓ Created demo user: {user.username} ({user.email})")
+    print(f"  [OK] Created demo user: {user.username} ({user.email})")
     print(f"    Password: ascend123")
 
     # Generate 30 days of activity history
@@ -308,27 +308,27 @@ async def seed_demo_user(
     rank_info = determine_rank(user.level, user.attributes)
     user.rank = rank_info.rank.value
 
-    print(f"  ✓ Generated {activity_count} activities over 30 days")
-    print(f"  ✓ Awarded {earned_count} achievements")
-    print(f"  ✓ Final state: Level {user.level} | {user.rank} Rank | {user.total_xp:,} XP")
-    print(f"  ✓ Momentum: {momentum_days:.0f} days")
-    print(f"  ✓ Attributes: {attributes}")
+    print(f"  [OK] Generated {activity_count} activities over 30 days")
+    print(f"  [OK] Awarded {earned_count} achievements")
+    print(f"  [OK] Final state: Level {user.level} | {user.rank} Rank | {user.total_xp:,} XP")
+    print(f"  [OK] Momentum: {momentum_days:.0f} days")
+    print(f"  [OK] Attributes: {attributes}")
 
 
 async def main() -> None:
     """Run the seed script."""
-    print("\n⚔️  ASCEND — Seeding Database\n")
+    print("\nASCEND — Seeding Database\n")
 
     # Create tables
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    print("  ✓ Tables created")
+    print("  [OK] Tables created")
 
     async with async_session() as db:
         # Check if already seeded
         result = await db.execute(select(User).limit(1))
         if result.scalar_one_or_none():
-            print("  ⚠ Database already has data. Skipping seed.")
+            print("  [!] Database already has data. Skipping seed.")
             print("  (Drop tables first if you want to re-seed)")
             return
 
@@ -337,7 +337,7 @@ async def main() -> None:
         await seed_demo_user(db, achievement_defs)
         await db.commit()
 
-    print("\n✅ Seed complete! Login with: nisarg@ascend.dev / ascend123\n")
+    print("\n[OK] Seed complete! Login with: nisarg@ascend.dev / ascend123\n")
 
 
 if __name__ == "__main__":

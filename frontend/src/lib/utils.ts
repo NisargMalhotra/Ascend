@@ -1,105 +1,93 @@
 /**
- * Utility functions for the ASCEND app.
+ * Theme-token utility functions for the ASCEND app.
+ * No emojis and no hard-coded dark-only colors.
  */
 
-/** Returns a Tailwind text color class for a given rank. */
+import {
+  getAttributeIconName,
+  getCategoryIconName,
+  getFrontierIconName,
+  type AscendIconName,
+} from "@/components/ascend-icon";
+
+/** Returns a theme-aware text color class for a given rank. */
 export function getRankColor(rank: string): string {
   const colors: Record<string, string> = {
-    E: "text-gray-400",
-    D: "text-green-400",
-    C: "text-blue-400",
-    B: "text-purple-400",
-    A: "text-amber-400",
-    S: "text-red-400",
-    SS: "text-yellow-300",
+    E: "text-[var(--muted)]",
+    D: "text-[var(--success)]",
+    C: "text-[var(--accent)]",
+    B: "text-[var(--accent2)]",
+    A: "text-[var(--warning)]",
+    S: "text-[var(--danger)]",
+    SS: "text-[var(--accent)]",
   };
-  return colors[rank] ?? "text-gray-400";
+  return colors[rank] ?? "text-[var(--muted)]";
 }
 
-/** Returns a Tailwind shadow/glow class for a given rank. */
+/** Returns a subtle border accent class for a given rank. */
 export function getRankGlow(rank: string): string {
   const glows: Record<string, string> = {
-    E: "shadow-gray-400/20",
-    D: "shadow-green-400/20",
-    C: "shadow-blue-400/20",
-    B: "shadow-purple-400/20",
-    A: "shadow-amber-400/20",
-    S: "shadow-red-400/30",
-    SS: "shadow-yellow-300/40",
+    E: "border-[var(--border)]",
+    D: "border-[var(--success)]",
+    C: "border-[var(--accent)]",
+    B: "border-[var(--accent2)]",
+    A: "border-[var(--warning)]",
+    S: "border-[var(--danger)]",
+    SS: "border-[var(--accent)]",
   };
-  return glows[rank] ?? "shadow-gray-400/20";
+  return glows[rank] ?? "border-[var(--border)]";
 }
 
-/** Returns Tailwind color prefix for a category. */
-export function getCategoryColor(cat: string): string {
-  const colors: Record<string, string> = {
-    STUDY: "blue",
-    FITNESS: "red",
-    HOBBY: "purple",
-  };
-  return colors[cat] ?? "gray";
+/** Returns CSS token color for a category. */
+export function getCategoryToken(cat: string): string {
+  switch (cat.toUpperCase()) {
+    case "STUDY":
+    case "ACADEMICS":
+      return "var(--accent)";
+    case "FITNESS":
+    case "GYM":
+      return "var(--warning)";
+    case "HOBBY":
+    case "HOBBIES":
+      return "var(--accent2)";
+    default:
+      return "var(--accent)";
+  }
 }
 
-/** Returns an emoji icon for a category. */
-export function getCategoryIcon(cat: string): string {
-  const icons: Record<string, string> = {
-    STUDY: "📚",
-    FITNESS: "🏋️",
-    HOBBY: "🎸",
-  };
-  return icons[cat] ?? "⭐";
+/** Returns custom SVG icon key for a category. */
+export function getCategoryIcon(cat: string): AscendIconName {
+  return getCategoryIconName(cat);
 }
 
-/** Returns a topic-specific emoji icon for a Frontier quest. */
+/** Returns topic-specific custom SVG icon key for a Frontier quest. */
 export function getFrontierIcon(
   topicTag?: string | null,
   category?: string | null
-): string {
-  const clean = (topicTag ?? "")
-    .replace(/^frontier:/i, "")
-    .trim()
-    .toLowerCase();
-  const icons: Record<string, string> = {
-    rust: "🦀",
-    open_source: "🌐",
-    ui_design: "🎨",
-    public_speaking: "🎤",
-    writing: "✍️",
-    running_5k: "🏃",
-    chess: "♟️",
-    photography: "📷",
-    cooking: "🍳",
-    calisthenics: "🤸",
-    music_theory: "🎼",
-    speed_reading: "🗂️",
-  };
-  return icons[clean] ?? getCategoryIcon(category ?? "STUDY");
+): AscendIconName {
+  return getFrontierIconName(topicTag, category);
 }
 
-/** Returns Tailwind color prefix for a difficulty. */
-export function getDifficultyColor(diff: string): string {
-  const colors: Record<string, string> = {
-    EASY: "green",
-    MEDIUM: "amber",
-    HARD: "red",
-  };
-  return colors[diff] ?? "gray";
+/** Returns custom SVG icon key for a character attribute. */
+export function getAttributeIcon(attr: string): AscendIconName {
+  return getAttributeIconName(attr);
+}
+
+/** Returns theme-aware badge style tokens for a difficulty level. */
+export function getDifficultyBadgeClass(diff: string): string {
+  switch (diff.toUpperCase()) {
+    case "EASY":
+      return "text-[var(--success)] border-[var(--success)] bg-[var(--surface2)]";
+    case "MEDIUM":
+      return "text-[var(--warning)] border-[var(--warning)] bg-[var(--surface2)]";
+    case "HARD":
+      return "text-[var(--danger)] border-[var(--danger)] bg-[var(--surface2)]";
+    default:
+      return "text-[var(--muted)] border-[var(--border)] bg-[var(--surface2)]";
+  }
 }
 
 /** Formats a number with locale-specific commas. */
 export function formatNumber(n: number): string {
   return n.toLocaleString("en-US");
-}
-
-/** Returns an emoji icon for a character attribute. */
-export function getAttributeIcon(attr: string): string {
-  const icons: Record<string, string> = {
-    INT: "🧠",
-    STR: "💪",
-    DEX: "🏃",
-    FOCUS: "🎯",
-    CREATIVITY: "🎨",
-    VITALITY: "❤️",
-  };
-  return icons[attr] ?? "✨";
 }

@@ -7,6 +7,11 @@ import { useTheme } from "@/lib/theme-context";
 import { formatNumber } from "@/lib/utils";
 import RankCrest from "@/components/rank-crest";
 import AmbientQuote from "@/components/ambient-quote";
+import AscendIcon, {
+  getAttributeIconName,
+  getCategoryIconName,
+  getMomentumIconName,
+} from "@/components/ascend-icon";
 import type {
   FrontierOverviewResponse,
   PlayerStats,
@@ -239,7 +244,8 @@ export default function DashboardPage() {
             <span className="block font-mono text-[10px] tracking-[0.12em] uppercase text-[var(--muted)]">
               Momentum ({stats.momentum_tier})
             </span>
-            <strong className="font-mono text-base font-extrabold text-[var(--accent2)] tabular-nums">
+            <strong className="font-mono text-base font-extrabold text-[var(--accent2)] tabular-nums inline-flex items-center gap-1.5">
+              <AscendIcon name={getMomentumIconName(stats.momentum_days)} size={15} className="text-[var(--accent2)]" />
               {Math.floor(stats.momentum_days)}d ×{stats.momentum_multiplier.toFixed(2)}
             </strong>
           </div>
@@ -347,7 +353,8 @@ export default function DashboardPage() {
                             {questTitle(quest)}
                           </span>
                           {quest.section && (
-                            <span className="font-mono text-[10px] font-bold tracking-[0.06em] px-1.5 py-0.5 border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)]">
+                            <span className="font-mono text-[10px] font-bold tracking-[0.06em] px-1.5 py-0.5 border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)] inline-flex items-center gap-1">
+                              <AscendIcon name={getCategoryIconName(quest.section)} size={11} />
                               {quest.section}
                             </span>
                           )}
@@ -370,6 +377,7 @@ export default function DashboardPage() {
                       <div className="sm:text-right min-w-[92px]">
                         {isRest ? (
                           <span className="ascend-chip text-[var(--accent2)] border-[var(--accent2)]">
+                            <AscendIcon name="ui_rest" size={11} />
                             REST DAY
                           </span>
                         ) : (
@@ -538,7 +546,8 @@ export default function DashboardPage() {
                 <span className="block font-mono text-[9.5px] uppercase tracking-[0.1em] text-[var(--muted)]">
                   Momentum
                 </span>
-                <strong className="font-mono text-sm font-extrabold text-[var(--accent2)] tabular-nums">
+                <strong className="font-mono text-sm font-extrabold text-[var(--accent2)] tabular-nums inline-flex items-center gap-1 mt-0.5">
+                  <AscendIcon name={getMomentumIconName(stats.momentum_days)} size={13} />
                   {Math.floor(stats.momentum_days)}d ×{stats.momentum_multiplier.toFixed(2)}
                 </strong>
               </div>
@@ -582,8 +591,9 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={key}
-                    className="grid grid-cols-[54px_1fr_38px] items-center gap-2.5 font-mono text-[11px]"
+                    className="grid grid-cols-[16px_50px_1fr_38px] items-center gap-2 font-mono text-[11px]"
                   >
+                    <AscendIcon name={getAttributeIconName(key)} size={14} className="text-[var(--accent)]" />
                     <span className="text-[var(--muted)] font-semibold">{short}</span>
                     <div className="h-[6px] bg-[var(--surface2)] border border-[var(--border)] overflow-hidden">
                       <div

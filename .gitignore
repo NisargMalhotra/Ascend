@@ -1,7 +1,8 @@
 # ── Environment & Secrets ──
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
 
 # ── Python / Backend ──
 __pycache__/
@@ -16,6 +17,7 @@ venv/
 *.so
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
 htmlcov/
 .coverage
 
@@ -25,6 +27,23 @@ node_modules/
 out/
 .turbo/
 *.tsbuildinfo
+
+# ── Database Dumps & Local DB Files ──
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Temporary QA Output & Artifacts ──
+tmp/
+*_qa/
+qa_output/
+previews_*/
+playwright-report/
+test-results/
 
 # ── IDE ──
 .vscode/
@@ -38,5 +57,6 @@ out/
 Thumbs.db
 desktop.ini
 
-# ── Docker ──
+# ── Logs ──
 *.log
+npm-debug.log*
